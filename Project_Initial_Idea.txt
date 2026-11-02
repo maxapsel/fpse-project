@@ -1,0 +1,7 @@
+Project Initial Idea
+
+Group members: Max Apsel and Kadin Khalloufi
+
+We plan to build a Pokémon battle simulator and team optimizer in OCaml where users can create teams, choose moves, and battle an AI opponent using a simplified set of Pokémon, moves, and battle rules. We will explore game-tree search for the AI's move selection and a team optimization algorithm that recommends combinations based on type coverage and team weaknesses.
+
+We plan to use OCaml's standard libraries for the core battle mechanics and algorithms, OUnit2 for testing, and potentially Yojson for loading Pokémon and move data and saving teams. We will start with a command-line interface, with Dream and Lwt as possible libraries if we add a web interface. We also plan to build a reusable game-search library using OCaml modules and functors so that the search algorithms can work with other turn-based games.
