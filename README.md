@@ -22,19 +22,33 @@
     > All of Gen 1
 - Items (six per team)
     > HP Recovery
+
     > Status Healing (5 types of status healing items)
+
     > Fainting & PP Healers
 
 ## Battle Complexities
 
 - Status effects (applied on each opponent's turn until healed)
     > Burn: deals 1/16 of max HP
+
     > Freeze: prevents Pokemon from using any move (chance of thawing out on each turn)
+
     > Paralysis: 25% speed reduction, 25% chance of getting turn skipped
+
     > Poison: deals 1/8 of max HP (could add "badly poisoned" status)
+
     > Sleep: that Pokemon can't attack for 1-3 turns
+
     > Drowsy: makes Pokemon take 1.33x more damage and move slower
 
 ## Potential Added Complexities
 
 - Evolution
+
+## Optimation
+
+- For your team or against your team
+    > Top 3 recommendations with explanations, 
+    
+    > Includes accompanying items
