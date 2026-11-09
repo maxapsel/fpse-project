@@ -52,3 +52,17 @@
     > Top 3 recommendations with explanations, 
     
     > Includes accompanying items
+
+    > optimization should only be for the team that chooses second not first
+
+
+## Difficulty levels tied to algorithms:
+
+- Easy: random legal move.
+- Medium: greedy one-turn evaluation.
+- Hard: depth-limited minimax or expectimax with heuristics.
+
+## Figma Mockup
+
+- https://www.figma.com/design/OAAqZYNOS4J3CD5cQNKrt3/Untitled?node-id=0-1&t=HMMfa8oRlj9pGIIO-1
+
