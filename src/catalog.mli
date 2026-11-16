@@ -59,17 +59,25 @@ val fingerprint : t -> string
 (** Identify the catalog version used by a saved game. *)
 
 val species : t -> Types.species_id -> species option
-(** Look up individual catalog entries. *)
+(** Look up a specific species. *)
 
 val move : t -> Types.move_id -> move option
+(** Look up a specific move. *)
+
 val item : t -> Types.item_id -> item option
+(** Look up a specific item. *)
+
 val trainer : t -> Types.trainer_id -> trainer option
+(** Look up a specific trainer. *)
 
 val all_species : t -> species list
-(** Enumerate entries in a stable order. *)
+(** Enumerate all species in a stable order. *)
 
 val all_items : t -> item list
+(** Enumerate all items in a stable order. *)
+
 val all_trainers : t -> trainer list
+(** Enumerate all trainers in a stable order. *)
 
 val search_species :
   t -> query:string -> element:Types.element option -> species list
