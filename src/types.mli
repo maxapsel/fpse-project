@@ -31,8 +31,6 @@ type move_id = string
 type item_id = string
 type trainer_id = string
 
-(** Battle-ready statistics. *)
-
 type stats = {
   hp : int;
   attack : int;
@@ -41,3 +39,4 @@ type stats = {
   sp_defense : int;
   speed : int;
 }
+(** Battle-ready statistics. *)
