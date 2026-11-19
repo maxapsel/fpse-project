@@ -1,14 +1,8 @@
-val app : catalog:Catalog.t -> save_directory:string -> Dream.handler
-(** Serve frontend assets and endpoints for:
-    - catalog searches and trainer lists
-    - setup creation and team selection
-    - optimization and recommendation selection
-    - game creation, views, actions, and replacements
-    - save listing, saving, and loading
+type port = Port of int
+(** A port number for the server to listen on. *)
 
-    Decode and validate requests before calling domain modules. Encode views and
-    structured errors as JSON. Serialize updates per game and reject stale
-    revisions. *)
+val app : catalog:Catalog.t -> save_directory:Save.directory -> Dream.handler
+(** Create a Dream handler for the application. *)
 
-val run : catalog:Catalog.t -> save_directory:string -> port:int -> unit
+val run : catalog:Catalog.t -> save_directory:Save.directory -> port:port -> unit
 (** Start the local application server on the requested port. *)

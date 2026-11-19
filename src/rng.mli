@@ -1,15 +1,23 @@
 type t
-(** Immutable pseudorandom-generator state. *)
+(** Random state used by game. *)
 
-val of_seed : int -> t
-(** Construct a reproducible random stream. *)
+type seed = Seed of int  (** A seed for the random number generator. *)
 
-val next_float : t -> float * t
-(** Return a value in [0, 1) and the updated generator state.
-    The input state is unchanged. *)
+type encoded_state =
+  | EncodedRngState of string
+      (** An encoded representation of the random number generator state. *)
 
-val encode : t -> string
-(** Encode the generator for reproducible saved games. *)
+type 'a sample_result = { sampled_value : 'a; next_rng : t }
+(** A result of sampling from a random number generator. *)
 
-val decode : string -> (t, string) result
-(** Restore the generator for reproducible saved games. *)
+val of_seed : seed -> t
+(** Create a new random number generator from a seed. *)
+
+val sample : t -> 'a Types.weighted_outcome list -> 'a sample_result option
+(** Sample a value from a list of weighted outcomes. *)
+
+val encode : t -> encoded_state
+(** Encode the current state of the random number generator. *)
+
+val decode : encoded_state -> t option
+(** [decode (encode s)] restores the same future sequence of draws.*)

@@ -1,92 +1,166 @@
 type t
 (** Immutable battle state, including its catalog and rules. *)
 
-type outcome = Winner of Types.side | Draw
+type condition =
+  | Healthy
+  | Burned
+  | Frozen
+  | Paralyzed
+  | Poisoned
+  | Drowsy
+  | Asleep of { remaining_turns : Types.sleep_turns }
+      (** A Pokémon's current condition. *)
+
+type move_state = { move_id : Types.move_id; remaining_pp : Types.pp }
+(** A Pokémon;'s current move state. *)
+
+type combatant = {
+  species_id : Types.species_id;
+  current_hp : Types.hp;
+  maximum_hp : Types.hp;
+  condition : condition;
+  moves : move_state Types.move_slots;
+}
+(** A combatant in the battle, representing a single Pokémon. *)
+
+type bag_entry =
+  | Available of Types.item_id
+  | Used of Types.item_id
+      (** A single entry in a team's item bag, either available for use or
+          already used. *)
+
+type team_view = {
+  members : combatant Types.team_slots;
+  active_pokemon : Types.team_slot;
+  bag : bag_entry Types.bag_slots;
+}
+(** A view of a team in the battle, including its members, active Pokémon, and
+    item bag. *)
+
+type required_replacements =
+  | Player_replacement
+  | Opponent_replacement
+  | Both_replacements  (** The types of replacements required in the battle. *)
+
+type draw_reason =
+  | Both_teams_fainted
+  | Round_limit_reached  (** The reason for a draw in the battle. *)
+
+type outcome =
+  | Winner of Types.side
+  | Draw of draw_reason  (** The outcome of the battle. *)
 
 type phase =
   | Choosing_actions
-  | Replacing of Types.side list
-  | Finished of outcome
+  | Replacing of required_replacements
+  | Finished of outcome  (** The current phase of the battle. *)
 
-type condition = { ailment : Types.ailment; turns_left : int option }
-(** Sleep uses a positive remaining-turn count. Other ailments have
-    [turns_left = None]. *)
-
-type combatant = {
-  species : Types.species_id;
-  hp : int;
-  max_hp : int;
-  condition : condition option;
-  moves : (Types.move_id * int) list;
-}
-
-type team_view = {
-  members : combatant list;
-  active : int;
-  bag : Types.item_id option list;
-}
-
-type view = {
-  round : int;
-  player : team_view;
-  opponent : team_view;
+type battle_view = {
+  round_number : Types.round_number;
+  player_team : team_view;
+  opponent_team : team_view;
   phase : phase;
 }
-(** Consumed bag slots become [None], preserving slot identities. *)
+(** A view of the current state of the battle. *)
+
+type item_target =
+  | Pokemon_target of Types.team_slot
+  | Move_target of {
+      pokemon_slot : Types.team_slot;
+      move_slot : Types.move_slot;
+    }  (** The target of an item use. *)
 
 type action =
-  | Move of int
-  | Switch of int
-  | Use_item of { bag_slot : int; target_slot : int; move_slot : int option }
-  | Struggle
+  | Use_move of Types.move_slot
+  | Switch_to of Types.team_slot
+  | Use_item of { bag_slot : Types.bag_slot; target : item_target }
+  | Use_struggle  (** The possible actions a player can take in the battle. *)
 
-(** Structured events used for the battle log and animations.
-    [Hp_changed (side, slot, hp)] records the resulting HP. *)
+type used_move =
+  | Catalog_move of Types.move_id
+  | Struggle_move  (** The type of a move that has been used in the battle. *)
+
+type skip_reason =
+  | Frozen_solid
+  | Fully_paralyzed
+  | Fast_asleep
+  | User_fainted  (** The reason an action is skipped in the battle. *)
+
 type event =
-  | Move_used of Types.side * Types.move_id
-  | Missed of Types.side
-  | Hp_changed of Types.side * int * int
-  | Condition_changed of Types.side * int * condition option
-  | Switched of Types.side * int
-  | Item_used of Types.side * Types.item_id
-  | Skipped of Types.side * string
-  | Fainted of Types.side * int
-  | Ended of outcome
+  | Move_used of { user : Types.pokemon_ref; move : used_move }
+  | Move_missed of { user : Types.pokemon_ref; move : used_move }
+  | HP_changed of { pokemon : Types.pokemon_ref; new_hp : Types.hp }
+  | Condition_changed of {
+      pokemon : Types.pokemon_ref;
+      new_condition : condition;
+    }
+  | Pokemon_switched of {
+      side : Types.side;
+      from_slot : Types.team_slot;
+      to_slot : Types.team_slot;
+    }
+  | Item_used of {
+      user_side : Types.side;
+      bag_slot : Types.bag_slot;
+      item : Types.item_id;
+      target : item_target;
+    }
+  | Action_skipped of { pokemon : Types.pokemon_ref; reason : skip_reason }
+  | Pokemon_fainted of Types.pokemon_ref
+  | Battle_ended of outcome  (** The events that can occur in the battle. *)
 
-val rules_version : string
+type round_actions = { player_action : action; opponent_action : action }
+(** The actions taken by both players in a single round. *)
+
+type resolution = { resulting_battle : t; events : event list }
+(** The result of a round of the battle. *)
+
+type action_error =
+  | Wrong_phase of { actual_phase : phase }
+  | Illegal_action of { side : Types.side; attempted : action }
+  | Illegal_replacement of { side : Types.side; slot : Types.team_slot }
+      (** The possible errors that can occur when attempting an action in the
+          battle. *)
 
 val create : Catalog.t -> player:Team.t -> opponent:Team.t -> t
-(** Create a battle with full HP and PP. Both teams must have been validated
-    against this catalog. *)
+(** Create a new battle with the given catalog and teams. *)
 
-val view : t -> view
-(** Return an immutable description suitable for display. *)
+val view : t -> battle_view
+(** Return a view of the current state of the battle. *)
 
-val legal_actions : t -> Types.side -> action list
-(** Return actions legal in the current phase. During replacement, only required
-    switches are returned. Finished battles have no legal actions. *)
+val legal_actions : t -> side:Types.side -> action list
+(** Return legal actions in stable order, or [] when that side owes no such
+    action. *)
+
+val legal_replacements : t -> side:Types.side -> Types.team_slot list
+(** Return legal replacement slots in stable order, or [] when that side owes no
+    such replacement. *)
 
 val round_outcomes :
   t ->
-  player:action ->
-  opponent:action ->
-  ((float * (t * event list)) Seq.t, string) result
-(** Resolve a pair of actions as a finite probability distribution. Includes
-    action order, accuracy, status checks, move effects, item consumption,
-    residual damage, fainting, and phase changes.
-
-    Probabilities are nonnegative and sum to one. The sequence is lazy and
-    replayable; no random sampling occurs. Invalid actions or phases produce an
-    error. *)
+  round_actions ->
+  (resolution Probability.distribution, action_error) result
+(** Compute the possible outcomes of a round of the battle, given the actions
+    taken by both players. *)
 
 val replace :
-  t -> side:Types.side -> slot:int -> (t * event list, string) result
-(** Replace a fainted active Pokémon when required. This does not consume a
-    round or trigger another attack. *)
+  t ->
+  side:Types.side ->
+  replacement_slot:Types.team_slot ->
+  (resolution, action_error) result
+(** Perform a replacement action for the given side, replacing the active
+    Pokémon with the one in the specified slot. *)
 
-val to_json : t -> Yojson.Basic.t
-(** Preserve the complete battle state, including HP, PP, conditions, bags,
-    phase, and round number. *)
+type position_key =
+  | PositionKey of string
+      (** A key that uniquely identifies a position in the battle. *)
 
-val of_json : Catalog.t -> Yojson.Basic.t -> (t, string list) result
-(** Deserialize a battle from JSON, validating the data against the catalog. *)
+val position_key : t -> position_key
+(** Return a key that uniquely identifies the current position in the battle. *)
+
+val to_json : t -> Yojson.Safe.t
+(** Convert the battle state to a JSON value. *)
+
+val of_json : Catalog.t -> Yojson.Safe.t -> t option
+(** Convert a JSON value back to a battle state, returning [None] if the JSON is
+    invalid or references unknown species or items. *)

@@ -1,25 +1,45 @@
-type contribution = { label : string; value : float; explanation : string }
-type assessment = { total : float; contributions : contribution list }
-type recommendation = { team : Team.t; assessment : assessment }
+type candidate_pool =
+  | All_species
+  | Only_species of Types.species_id list
+      (** A pool of candidate species to consider for team building. *)
 
-val assess : Catalog.t -> against:Team.t -> Team.t -> assessment
-(** Score a complete team and bag against a fixed opposing team. Contributions
-    explain the components of the total score. *)
+type beam_width = BeamWidth of int  (** The width of the beam search. *)
+
+type score =
+  | Score of float  (** The score of a team or individual contribution. *)
+
+type factor =
+  | Offensive_coverage
+  | Defensive_coverage
+  | Shared_weaknesses
+  | Speed
+  | Role_diversity
+  | Item_utility
+      (** The factors that contribute to the score of a team or individual
+          contribution. *)
+
+type contribution = { factor : factor; points : score; explanation : string }
+(** A contribution to the score of a team or individual contribution. *)
+
+type assessment = { total : score; contributions : contribution list }
+(** The assessment of a team or individual contribution. *)
+
+type recommendation = { team : Team.t; assessment : assessment }
+(** A recommended team based on the assessment. *)
+
+type error =
+  | Invalid_beam_width of beam_width
+  | Unknown_candidate of Types.species_id
+  | Too_few_distinct_candidates of { available : int }
+      (** The possible errors that can occur during the optimization process. *)
+
+val assess : Catalog.t -> candidate:Team.t -> against:Team.t -> assessment
+(** Assess the quality of a team against a reference team. *)
 
 val recommend :
   Catalog.t ->
   against:Team.t ->
-  pool:Types.species_id list ->
-  beam_width:int ->
-  limit:int ->
-  (recommendation list, string list) result
-(** Search for strong teams drawn only from [pool]. Deduplicate candidate IDs
-    and reject unknown IDs or fewer than six distinct candidates.
-
-    Use bounded beam search for six-species rosters and marginal-benefit item
-    selection for six-item bags.
-
-    Return up to [limit] distinct rosters, ordered by score. [limit] must be
-    between one and three; [beam_width] is positive. These are the best
-    recommendations found by the heuristic, not a claim of globally optimal
-    teams. *)
+  pool:candidate_pool ->
+  beam_width:beam_width ->
+  (recommendation list, error) result
+(** Recommend a team based on the assessment. *)

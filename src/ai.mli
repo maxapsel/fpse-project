@@ -1,20 +1,23 @@
-val evaluate : Battle.t -> for_side:Types.side -> float
-(** Evaluate HP, surviving Pokémon, status, PP, and matchups from the specified
-    side's perspective. *)
+type choice =
+  | No_action_required
+  | Chosen_action of Battle.action
+  | Chosen_replacement of Types.team_slot  (** A choice made by the AI. *)
+
+type selection = { choice : choice; next_rng : Rng.state }
+(** A selection made by the AI, including the chosen action and the updated RNG.
+*)
+
+type error =
+  | Search_failed of Search.error
+  | Battle_model_failed of Battle.action_error
+      (** The possible errors that can occur during the AI's decision-making
+          process. *)
 
 val choose :
-  Types.difficulty ->
+  difficulty:Types.difficulty ->
+  limits:Search.limits ->
+  rng:Rng.state ->
   Battle.t ->
-  Rng.t ->
-  (Battle.action option * Rng.t, string) result
-(** Select an action for the opponent.
-
-    Easy: sample uniformly among legal actions. Medium: maximize a one-step
-    expected evaluation. Hard: use bounded, deeper expectimax through
-    Search.Make.
-
-    Handle forced opponent replacements. Return [None] when no opponent action
-    is currently required.
-
-    The player's submitted action is deliberately not an argument. Return the
-    updated RNG; deterministic policies leave it unchanged. *)
+  (selection, error) result
+(** Choose an action for the AI based on the specified difficulty, search
+    limits, and RNG state. *)

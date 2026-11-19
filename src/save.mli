@@ -1,25 +1,44 @@
-type id
-(** An application-generated save identifier. *)
+type directory =
+  | SaveDirectory of string  (** A directory for storing save files. *)
+
+type save_id =
+  | SaveID of string  (** An application-generated save identifier. *)
+
+type timestamp = UtcTimestamp of string  (** A timestamp in UTC. *)
 
 type summary = {
-  id : id;
-  saved_at : string;
-  round : int;
+  id : save_id;
+  saved_at : timestamp;
+  round : Types.round_number;
   difficulty : Types.difficulty;
 }
+(** A summary of a saved game. *)
 
-val id_to_string : id -> string
-(** Convert an identifier to a string. *)
+type io_operation =
+  | Read_directory
+  | Read_save
+  | Write_save  (** The different I/O operations that can fail. *)
 
-val id_of_string : string -> (id, string) result
-(** Validate an identifier. Arbitrary filesystem paths are rejected. *)
+type io_error = { operation : io_operation; message : string }
+(** An error that occurred during an I/O operation. *)
 
-val list : directory:string -> (summary list, string) result Lwt.t
-(** List saved games for the load-game interface. *)
+val id_to_string : save_id -> string
+(** Convert a save ID to a string. *)
 
-val write : directory:string -> Game.t -> (id, string) result Lwt.t
-(** Write a new save using a temporary file and atomic rename. A failed write
-    must not damage an existing save. *)
+val id_of_string : string -> save_id option
+(** Convert a string to a save ID, returning [None] if the string is not a valid
+    save ID. *)
 
-val load : Catalog.t -> directory:string -> id -> (Game.t, string) result Lwt.t
-(** Read and validate a saved game, including version compatibility. *)
+val write : directory:directory -> Game.t -> (save_id, io_error) result Lwt.t
+(** Write a game to a save file. *)
+
+val load :
+  Catalog.t ->
+  directory:directory ->
+  save_id ->
+  (Game.t option, io_error) result Lwt.t
+(** Load a game from a save file. *)
+
+val list :
+  Catalog.t -> directory:directory -> (summary list, io_error) result Lwt.t
+(** List all saved games in a directory. *)

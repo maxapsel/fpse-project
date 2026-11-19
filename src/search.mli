@@ -1,49 +1,51 @@
-(** A stochastic decision problem viewed from the maximizing agent. This
-    interface contains no Pokémon-specific types. *)
+(** Bounded iterative expectimax. *)
+
+type depth = Depth of int  (** The depth of the search. *)
+
+type node_budget =
+  | NodeBudget of int  (** The maximum number of nodes to expand. *)
+
+type node_count =
+  | NodeCount of int  (** The number of nodes that have been expanded. *)
+
+type value = Value of float  (** The value of a state or action. *)
+
+type limits = { max_depth : depth; max_nodes : node_budget }
+(** The search limits. *)
+
+type error =
+  | Invalid_limits
+  | No_legal_action
+      (** The possible errors that can occur during the search. *)
+
+type 'action decision = {
+  action : 'action;
+  value : value;
+  completed_depth : depth;
+  expanded_nodes : node_count;
+}
+(** A decision made during the search. *)
+
 module type MODEL = sig
   type state
   type action
+  type key
 
-  val actions : state -> action list
-  (** Legal actions in deterministic tie-breaking order. Every nonterminal
-      decision state must have at least one. *)
+  val key : state -> key
+  (** Return the key for a state. *)
 
-  val outcomes : state -> action -> (float * state) Seq.t
-  (** The distribution of next decision states after an action. Includes
-      environmental randomness and any opponent policy. Outcomes must be finite,
-      replayable, and normalized. *)
+  val legal_actions : state -> action list
+  (** Return the legal actions for a state. *)
 
-  val terminal_value : state -> float option
-  (** Exact utility for terminal states; otherwise [None]. *)
+  val evaluate : state -> value
+  (** Evaluate a state and return its value. *)
 
-  val evaluate : state -> float
-  (** Estimate utility when the depth limit is reached. Values use the same
-      maximizing perspective as terminal utility. *)
-
-  val key : state -> string
-  (** Canonical identity containing all information relevant to future actions,
-      outcomes, and evaluation. *)
+  val outcomes : state -> action:action -> state Types.weighted_outcome list
+  (** Return the possible outcomes of taking an action in a state. *)
 end
 
-module Make (M : MODEL) : sig
-  type decision = {
-    action : M.action;
-    value : float option;
-    completed_depth : int;
-    expanded_nodes : int;
-  }
-
+module Make (Model : MODEL) : sig
   val best_action :
-    max_depth:int ->
-    max_nodes:int ->
-    M.state ->
-    (decision option, string) result
-  (** Use iterative-deepening expectimax with a total node budget. Cache fully
-      evaluated results by state and remaining depth.
-
-      Return [None] for a terminal state. Discard incomplete deeper iterations.
-      If no iteration finishes, return the first legal action with
-      [value = None] and [completed_depth = 0].
-
-      Reject nonpositive limits. *)
+    limits:limits -> Model.state -> (Model.action decision, error) result
+  (** Return the best action to take in a state, given the search limits. *)
 end
