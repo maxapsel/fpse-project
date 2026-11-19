@@ -9,7 +9,6 @@ type game_view = {
   difficulty : Types.difficulty;
   battle_view : Battle.battle_view;
   history : history_entry list;
-  revision : Types.game_revision;
 }
 (** A view of the game's current state. *)
 
@@ -18,10 +17,6 @@ type start_error =
       (** The game could not be started because the teams are incomplete. *)
 
 type action_error =
-  | Stale_revision of {
-      expected : Types.game_revision;
-      actual : Types.game_revision;
-    }
   | Battle_action_failed of Battle.action_error
   | Ai_selection_failed of Ai.error
       (** The possible errors that can occur when submitting an action. *)
