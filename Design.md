@@ -8,7 +8,7 @@ The project’s main algorithmic components are the opponent’s move selection 
 
 ## 2. Mock Use
 
-[Figma Mock-Up Design](https://www.figma.com/design/OAAqZYNOS4J3CD5cQNKrt3/Untitled?node-id=0-1&t=6uvv4pDog89MdJEj-1https://www.figma.com/design/OAAqZYNOS4J3CD5cQNKrt3/Untitled?node-id=0-1&t=6uvv4pDog89MdJEj-1)
+[Figma Mock-Up Design](https://www.figma.com/design/OAAqZYNOS4J3CD5cQNKrt3/Untitled?node-id=0-1&t=6uvv4pDog89MdJEj-1)
 
 Write up: Users begin on the setup page, where they select a difficulty and choose whether to build their own team or the opponent’s team first. Each team consists of six Pokémon and six items. Opponents can be selected from preset trainers or assembled manually. Once the first team is confirmed, users can build the second team manually or use the optimizer, which recommends three teams with accompanying items and explanations of their strengths against the first team. For example, a user could choose Hard difficulty, select a preset trainer as their opponent, and use the optimizer to help assemble their own team before entering battle.
 
