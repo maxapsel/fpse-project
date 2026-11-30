@@ -139,7 +139,7 @@ val legal_replacements : t -> side:Types.side -> Types.team_slot list
 val round_outcomes :
   t ->
   round_actions ->
-  (resolution Probability.distribution, action_error) result
+  (resolution Types.weighted_outcome list, action_error) result
 (** Compute the possible outcomes of a round of the battle, given the actions
     taken by both players. *)
 

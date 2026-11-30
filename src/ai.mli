@@ -3,7 +3,7 @@ type choice =
   | Chosen_action of Battle.action
   | Chosen_replacement of Types.team_slot  (** A choice made by the AI. *)
 
-type selection = { choice : choice; next_rng : Rng.state }
+type selection = { choice : choice; next_rng : Rng.t }
 (** A selection made by the AI, including the chosen action and the updated RNG.
 *)
 
@@ -16,7 +16,7 @@ type error =
 val choose :
   difficulty:Types.difficulty ->
   limits:Search.limits ->
-  rng:Rng.state ->
+  rng:Rng.t ->
   Battle.t ->
   (selection, error) result
 (** Choose an action for the AI based on the specified difficulty, search
