@@ -90,7 +90,7 @@ let team_at (team : 'a team_slots) (slot : team_slot) : 'a =
 let bag_at (bag : 'a bag_slots) (slot : bag_slot) : 'a =
   failwith "unimplemented"
 
-let move_at (move : 'a move_slots) (slot : move_slot) : 'a =
+let move_at (moves : 'a move_slots) (slot : move_slot) : 'a =
   failwith "unimplemented"
 
 type pokemon_ref = { side : side; slot : team_slot }
