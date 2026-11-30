@@ -1,0 +1,16 @@
+move_id,name,element,kind,power,accuracy,max_pp,priority,effect,target,ailment,chance
+tackle,Tackle,normal,physical,40,1,35,0,,,,
+strength,Strength,normal,physical,80,1,15,0,,,,
+body-slam,Body Slam,normal,physical,85,1,15,0,inflict,foe,paralysis,0.3
+double-edge,Double-Edge,normal,physical,120,1,15,0,,,,
+razor-leaf,Razor Leaf,grass,physical,55,0.95,25,0,,,,
+sleep-powder,Sleep Powder,grass,status,,0.75,15,0,inflict,foe,sleep,1
+flamethrower,Flamethrower,fire,special,90,1,15,0,inflict,foe,burn,0.1
+ember,Ember,fire,special,40,1,25,0,inflict,foe,burn,0.1
+surf,Surf,water,special,90,1,15,0,,,,
+ice-beam,Ice Beam,ice,special,90,1,10,0,inflict,foe,freeze,0.1
+quick-attack,Quick Attack,normal,physical,40,1,30,1,,,,
+thunderbolt,Thunderbolt,electric,special,90,1,15,0,inflict,foe,paralysis,0.1
+thunder-wave,Thunder Wave,electric,status,,0.9,20,0,inflict,foe,paralysis,1
+psychic,Psychic,psychic,special,90,1,10,0,,,,
+hypnosis,Hypnosis,psychic,status,,0.6,20,0,inflict,foe,sleep,1

@@ -1,0 +1,9 @@
+species_id,name,type1,type2,hp,attack,defense,sp_attack,sp_defense,speed
+3,Venusaur,grass,poison,140,87,88,105,105,85
+6,Charizard,fire,flying,138,89,83,114,90,105
+9,Blastoise,water,,139,88,105,90,110,83
+25,Pikachu,electric,,95,60,45,55,55,95
+54,Psyduck,water,,110,57,53,70,55,60
+59,Arcanine,fire,,150,115,85,105,85,100
+94,Gengar,ghost,poison,120,70,65,135,80,115
+143,Snorlax,normal,,220,115,70,70,115,35

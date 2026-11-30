@@ -1,0 +1,11 @@
+item_id,name,effect,amount,ailment,numerator,denominator
+potion,Potion,restore_hp,20,,,
+super-potion,Super Potion,restore_hp,50,,,
+ether,Ether,restore_pp,10,,,
+revive,Revive,revive,,,1,2
+antidote,Antidote,cure,,poison,,
+awakening,Awakening,cure,,sleep,,
+burn-heal,Burn Heal,cure,,burn,,
+ice-heal,Ice Heal,cure,,freeze,,
+paralyze-heal,Paralyze Heal,cure,,paralysis,,
+wake-tonic,Wake Tonic,cure,,drowsiness,,
