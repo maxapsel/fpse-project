@@ -128,6 +128,19 @@ val create : Catalog.t -> player:Team.t -> opponent:Team.t -> t
 val view : t -> battle_view
 (** Return a view of the current state of the battle. *)
 
+val other_side : Types.side -> Types.side
+(** Return the opposite side of the given side. *)
+
+val team_for : t -> side:Types.side -> team_view
+(** Return the view of the team for the given side. *)
+
+val with_team : t -> side:Types.side -> team_view -> t
+(** Return a new battle state with the team for the given side replaced by the
+    provided team view. *)
+
+val active : team_view -> combatant
+(** Return the active Pokémon for the given team view. *)
+
 val legal_actions : t -> side:Types.side -> action list
 (** Return legal actions in stable order, or [] when that side owes no such
     action. *)

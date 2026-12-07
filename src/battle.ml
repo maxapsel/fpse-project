@@ -1,4 +1,3 @@
-type t = unit
 
 type condition =
   | Healthy
@@ -53,6 +52,8 @@ type battle_view = {
   opponent_team : team_view;
   phase : phase;
 }
+
+type t = { catalog : Catalog.t; state : battle_view }
 
 type item_target =
   | Pokemon_target of Types.team_slot
@@ -109,11 +110,49 @@ type action_error =
   | Illegal_action of { side : Types.side; attempted : action }
   | Illegal_replacement of { side : Types.side; slot : Types.team_slot }
 
-let create (_ : Catalog.t) ~player:(_ : Team.t) ~opponent:(_ : Team.t) : t =
-  failwith "unimplemented"
+let create catalog ~player ~opponent = =
+  let make_team team = 
+    let member slot =
+      let species_id = Team.member team ~slot in
+      let species = Option.get (Catalog.species catalog species_id) in
+      let move slot =
+        let move_id = Types.move_at species.moves ~slot in
+        let move = Option.get (Catalog.move catalog move_id) in
+        { move_id; remaining_pp = move.max_pp }
+      in
+      let moves =
+        Types.{ move1 = move Types.Move1; move2 = move Types.Move2; move3 = move Types.Move3; move4 = move Types.Move4 }
+      in
+      let maximum_hp = species.base_stats.hp in
+      { species_id; current_hp = maximum_hp; maximum_hp; condition = Healthy; moves }
+    in
+    let item slot = Available (Team.item team ~slot) in
+    { members = Types.{ member1 = member TeamSlot1; member2 = member TeamSlot2; member3 = member TeamSlot3; 
+                        member4 = member TeamSlot4; member5 = member TeamSlot5; member6 = member TeamSlot6 };
+                active_pokemon = Types.TeamSlot1;
+                bag = Types.{ item1 = item BagSlot1; item2 = item BagSlot2; item3 = item BagSlot3;
+                              item4 = item BagSlot4; item5 = item BagSlot5; item6 = item BagSlot6 } }
+  in
+  { catalog;
+    state = { round_number = Types.RoundNumber 1; player_team = make_team player;
+              opponent_team = make_team opponent; phase = Choosing_actions } }
 
-let view (_ : t) : battle_view =
-  failwith "unimplemented"
+let view battle = battle.state
+
+let other_side = function Types.Player -> Types.Opponent | Types.Opponent -> Types.Player
+
+let team_for battle = function
+  | Types.Player -> battle.state.player_team
+  | Types.Opponent -> battle.state.opponent_team
+
+let with_team battle side team =
+  let state = match side with
+    | Types.Player -> { battle.state with player_team = team }
+    | Types.Opponent -> { battle.state with opponent_team = team }
+  in
+  { battle with state }
+
+let active team = Types.team_at team.members ~slot:team.active_pokemon
 
 let legal_actions (_ : t) ~side:(_ : Types.side) : action list =
   failwith "unimplemented"
