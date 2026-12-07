@@ -1,4 +1,3 @@
-
 type condition =
   | Healthy
   | Burned
@@ -18,9 +17,7 @@ type combatant = {
   moves : move_state Types.move_slots;
 }
 
-type bag_entry =
-  | Available of Types.item_id
-  | Used of Types.item_id
+type bag_entry = Available of Types.item_id | Used of Types.item_id
 
 type team_view = {
   members : combatant Types.team_slots;
@@ -33,13 +30,8 @@ type required_replacements =
   | Opponent_replacement
   | Both_replacements
 
-type draw_reason =
-  | Both_teams_fainted
-  | Round_limit_reached
-
-type outcome =
-  | Winner of Types.side
-  | Draw of draw_reason
+type draw_reason = Both_teams_fainted | Round_limit_reached
+type outcome = Winner of Types.side | Draw of draw_reason
 
 type phase =
   | Choosing_actions
@@ -68,15 +60,8 @@ type action =
   | Use_item of { bag_slot : Types.bag_slot; target : item_target }
   | Use_struggle
 
-type used_move =
-  | Catalog_move of Types.move_id
-  | Struggle_move
-
-type skip_reason =
-  | Frozen_solid
-  | Fully_paralyzed
-  | Fast_asleep
-  | User_fainted
+type used_move = Catalog_move of Types.move_id | Struggle_move
+type skip_reason = Frozen_solid | Fully_paralyzed | Fast_asleep | User_fainted
 
 type event =
   | Move_used of { user : Types.pokemon_ref; move : used_move }
@@ -102,7 +87,6 @@ type event =
   | Battle_ended of outcome
 
 type round_actions = { player_action : action; opponent_action : action }
-
 type resolution = { resulting_battle : t; events : event list }
 
 type action_error =
@@ -110,8 +94,8 @@ type action_error =
   | Illegal_action of { side : Types.side; attempted : action }
   | Illegal_replacement of { side : Types.side; slot : Types.team_slot }
 
-let create catalog ~player ~opponent = =
-  let make_team team = 
+let create catalog ~player ~opponent =
+  let make_team team =
     let member slot =
       let species_id = Team.member team ~slot in
       let species = Option.get (Catalog.species catalog species_id) in
@@ -121,32 +105,72 @@ let create catalog ~player ~opponent = =
         { move_id; remaining_pp = move.max_pp }
       in
       let moves =
-        Types.{ move1 = move Types.Move1; move2 = move Types.Move2; move3 = move Types.Move3; move4 = move Types.Move4 }
+        Types.
+          {
+            move1 = move Types.Move1;
+            move2 = move Types.Move2;
+            move3 = move Types.Move3;
+            move4 = move Types.Move4;
+          }
       in
       let maximum_hp = species.base_stats.hp in
-      { species_id; current_hp = maximum_hp; maximum_hp; condition = Healthy; moves }
+      {
+        species_id;
+        current_hp = maximum_hp;
+        maximum_hp;
+        condition = Healthy;
+        moves;
+      }
     in
     let item slot = Available (Team.item team ~slot) in
-    { members = Types.{ member1 = member TeamSlot1; member2 = member TeamSlot2; member3 = member TeamSlot3; 
-                        member4 = member TeamSlot4; member5 = member TeamSlot5; member6 = member TeamSlot6 };
-                active_pokemon = Types.TeamSlot1;
-                bag = Types.{ item1 = item BagSlot1; item2 = item BagSlot2; item3 = item BagSlot3;
-                              item4 = item BagSlot4; item5 = item BagSlot5; item6 = item BagSlot6 } }
+    {
+      members =
+        Types.
+          {
+            member1 = member TeamSlot1;
+            member2 = member TeamSlot2;
+            member3 = member TeamSlot3;
+            member4 = member TeamSlot4;
+            member5 = member TeamSlot5;
+            member6 = member TeamSlot6;
+          };
+      active_pokemon = Types.TeamSlot1;
+      bag =
+        Types.
+          {
+            item1 = item BagSlot1;
+            item2 = item BagSlot2;
+            item3 = item BagSlot3;
+            item4 = item BagSlot4;
+            item5 = item BagSlot5;
+            item6 = item BagSlot6;
+          };
+    }
   in
-  { catalog;
-    state = { round_number = Types.RoundNumber 1; player_team = make_team player;
-              opponent_team = make_team opponent; phase = Choosing_actions } }
+  {
+    catalog;
+    state =
+      {
+        round_number = Types.RoundNumber 1;
+        player_team = make_team player;
+        opponent_team = make_team opponent;
+        phase = Choosing_actions;
+      };
+  }
 
 let view battle = battle.state
 
-let other_side = function Types.Player -> Types.Opponent | Types.Opponent -> Types.Player
+let other_side = function
+  | Types.Player -> Types.Opponent
+  | Types.Opponent -> Types.Player
 
 let team_for battle = function
   | Types.Player -> battle.state.player_team
   | Types.Opponent -> battle.state.opponent_team
 
 let with_team battle side team =
-  let state = match side with
+  let state =
+    match side with
     | Types.Player -> { battle.state with player_team = team }
     | Types.Opponent -> { battle.state with opponent_team = team }
   in
@@ -154,33 +178,255 @@ let with_team battle side team =
 
 let active team = Types.team_at team.members ~slot:team.active_pokemon
 
-let legal_actions (_ : t) ~side:(_ : Types.side) : action list =
+let update_active battle side update =
+  let team = team_for battle side in
+  let member = update (active team) in
+  let members =
+    match team.active_pokemon with
+    | Types.TeamSlot1 -> { team.members with member1 = member }
+    | Types.TeamSlot2 -> { team.members with member2 = member }
+    | Types.TeamSlot3 -> { team.members with member3 = member }
+    | Types.TeamSlot4 -> { team.members with member4 = member }
+    | Types.TeamSlot5 -> { team.members with member5 = member }
+    | Types.TeamSlot6 -> { team.members with member6 = member }
+  in
+  with_team battle side { team with members }
+
+let fainted combatant = combatant.current_hp = Types.HP 0
+
+let bench team =
+  Types.
+    [
+      team.members.member1;
+      team.members.member2;
+      team.members.member3;
+      team.members.member4;
+      team.members.member5;
+      team.members.member6;
+    ]
+  |> List.filter (fun slot ->
+      slot <> team.active_pokemon
+      && not (fainted (Types.team_at team.members ~slot)))
+
+let catalog_move battle pokemon slot =
+  let state = Types.move_at pokemon.moves ~slot in
+  Option.get (Catalog.move battle.catalog state.move_id)
+
+let legal_actions battle ~side =
+  match battle.state.phase with
+  | Replacing _ | Finished _ -> []
+  | Choosing_actions ->
+      let team = team_for battle side in
+      let pokemon = active team in
+      let moves =
+        Types.[ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
+        |> List.filter_map (fun slot ->
+            let { remaining_pp = Types.PP; _ } =
+              Types.move_at pokemon.moves ~slot
+            in
+            match (catalog_move battle pokemon slot).kind with
+            | Catalog.Damaging _ when pp > 0 -> Some (Use_move slot)
+            | _ -> None)
+      in
+      let moves = if moves = [] then [ Use_struggle ] else moves in
+      moves @ List.map (fun slot -> Switch_to slot) (bench team)
+
+let legal_replacements battle ~side =
+  match (battle.state.phase, side) with
+  | Replacing Both_replacements, _
+  | Replacing Player_replacement, Types.Player
+  | Replacing Opponent_replacement, Types.Opponent ->
+      bench (team_for battle side)
+  | _ -> []
+
+let switch battle side to_slot =
+  let team = team_for battle side in
+  let from_slot = team.active_pokemon in
+  ( with_team battle side { team with active_pokemon = to_slot },
+    [ Pokemon_switched { side; from_slot; to_slot } ] )
+
+let pokemon_ref battle side =
+  Types.{ side; slot = (team_for battle side).active_pokemon }
+
+let species_of battle pokemon =
+  Option.get (Catalog.species battle.catalog pokemon.species_id)
+
+type action_category = Move | Switch
+
+type order_key = {
+  category : action_category;
+  priority : Catalog.priority;
+  speed : Types.speed;
+}
+
+let order_key battle side action =
+  let pokemon = active (team_for battle side) in
+  let speed = (species_of battle pokemon).stats.speed in
+  let category, priority =
+    match action with
+    | Switch_to _ -> (Switch, Catalog.Priority 0)
+    | Use_struggle -> (Move, Catalog.Priority 0)
+    | Use_move slot -> (Move, (catalog_move battle pokemon slot).priority)
+    | Use_item _ ->
+        failwith "unimplemented" (* TODO: handle items/status effects *)
+  in
+  { category; priority; speed }
+
+let spend_pp pokemon slot =
+  let move = Types.move_at pokemon.moves ~slot in
+  let (Types.PP pp) = move.remaining_pp in
+  let move = { move with remaining_pp = Types.PP (pp - 1) } in
+  let moves =
+    match slot with
+    | Types.MoveSlot1 -> { pokemon.moves with move1 = move }
+    | Types.MoveSlot2 -> { pokemon.moves with move2 = move }
+    | Types.MoveSlot3 -> { pokemon.moves with move3 = move }
+    | Types.MoveSlot4 -> { pokemon.moves with move4 = move }
+  in
+  { pokemon with moves }
+
+let damage (attacker : Catalog.species) (defender : Catalog.species)
+    ~damage_class ~power ~element =
+  let attack, defense =
+    match damage_class with
+    | Catalog.Physical ->
+        let (Types.Attack attack) = attack.stats.attack in
+        let (Types.Defense defense) = defender.stats.defense in
+        (attack, defense)
+    | Catalog.Special ->
+        let (Types.SpAttack attack) = attacker.stats.sp_attack in
+        let (Types.SpDefense defense) = defender.stats.sp_defense in
+        (attack, defense)
+  in
+  let stab, effectiveness =
+    match element with
+    | None -> (1., 1.)
+    | Some element ->
+        let same_type =
+          match attacker.typing with
+          | Types.Mono first -> first = element
+          | Types.Dual (first, second) -> first = element || second = element
+        in
+        let (Catalog.TypeMultiplier effectiveness) =
+          Catalog.effectiveness ~attacking:element ~defending:defender.typing
+        in
+        ((if same_type then 1.5 else 1.), effectiveness)
+  in
+  if effectiveness = 0. then 0.
+  else
+    let base =
+      floor
+        (22. *. float_of_int power *. float_of_int attack
+       /. float_of_int defense /. 50.)
+      +. 2.
+    in
+    max 1. (floor (base *. stab *. effectiveness))
+
+let hit battle side ~damage_class ~power ~element =
+  let target_side = other_side side in
+  let attacker = active (team_for battle side) in
+  let defender = active (team_for battle target_side) in
+  let amount =
+    damage
+      (species_of battle attacker)
+      (species_of battle defender)
+      ~damage_class ~power ~element
+  in
+  let (Types.HP old_hp) = defender.current_hp in
+  if amount = 0. then (battle, [])
+  else
+    let new_hp =
+      Types.HP
+        (if amount >= float_of_int old_hp then 0
+         else old_hp - int_of_float amount)
+    in
+    let pokemon = pokemon_ref battle target_side in
+    let events = [ HP_changed { pokemon; new_hp } ] in
+    let events =
+      if new_hp = Types.HP 0 then events @ [ Pokemon_fainted pokemon ]
+      else events
+    in
+    ( update_active battle target_side (fun target ->
+          { target with current_hp = new_hp }),
+      events )
+
+let weighted probability outcome = Types.{ outcome; probability }
+
+let execute battle side action =
+  let pokemon = active (team_for battle side) in
+  let user = pokemon_ref battle side in
+  if fainted pokemon then
+    [
+      weighted 1.
+        (battle, [ Action_skipped { pokemon = user; reason = User_fainted } ]);
+    ]
+  else
+    match action with
+    | Switch_to slot -> [ weighted 1. (switch battle side slot) ]
+    | Use_struggle ->
+        let battle, events =
+          hit battle side ~damage_class:Catalog.Physical ~power:50 ~element:None
+        in
+        [
+          weighted 1.
+            (battle, Move_used { user; move = Struggle_move } :: events);
+        ]
+    | Use_move slot ->
+        let move = catalog_move battle pokemon slot in
+        let battle =
+          update_active battle side (fun pokemon -> spend_pp pokemon slot)
+        in
+        let used = Catalog_move move.move_id in
+        let event = Move_used { user; move = used } in
+        let probability =
+          match move.accuracy with
+          | Catalog.Always_hits -> 1.
+          | Catalog.Hit_chance { probability } -> probability
+        in
+        let misses =
+          if probability = 1. then []
+          else
+            [
+              weighted (1. -. probability)
+                (battle, [ Move_missed { user; move = used } ]);
+            ]
+        in
+        if probability = 0. then misses
+        else
+          let hit_battle, events =
+            match move.kind with
+            | Catalog.Damagine { damage_class; power = Catalog.MovePower power }
+              ->
+                hit battle side ~damage_class ~power
+                  ~element:(Some move.element)
+            | Catalog.Status_move ->
+                failwith "unimplemented" (* TODO: handle status moves *)
+          in
+          weighted probability (hit_battle, event :: events) :: misses
+    | Use_item _ ->
+        failwith "unimplemented" (* TODO: handle items/status effects *)
+
+let replacement_phase battle = 
+  let needs side = fainted (active (team_for battle side)) in
+  match (needs Types.Player, needs Types.Opponent) with
+  | true, true -> Replacing Both_replacements
+  | true, false -> Replacing Player_replacement
+  | false, true -> Replacing Opponent_replacement
+  | false, false -> Choosing_actions
+
+let round_outcomes (_ : t) (_ : round_actions) :
+    (resolution Types.weighted_outcome list, action_error) result =
   failwith "unimplemented"
 
-let legal_replacements (_ : t) ~side:(_ : Types.side) : Types.team_slot list =
+let replace (_ : t) ~side:(_ : Types.side)
+    ~replacement_slot:(_ : Types.team_slot) : (resolution, action_error) result
+    =
   failwith "unimplemented"
 
-let round_outcomes
-    (_ : t)
-    (_ : round_actions)
-    : (resolution Types.weighted_outcome list, action_error) result =
-  failwith "unimplemented"
+type position_key = PositionKey of string
 
-let replace
-    (_ : t)
-    ~side:(_ : Types.side)
-    ~replacement_slot:(_ : Types.team_slot)
-    : (resolution, action_error) result =
-  failwith "unimplemented"
-
-type position_key =
-  | PositionKey of string
-
-let position_key (_ : t) : position_key =
-  failwith "unimplemented"
-
-let to_json (_ : t) : Yojson.Safe.t =
-  failwith "unimplemented"
+let position_key (_ : t) : position_key = failwith "unimplemented"
+let to_json (_ : t) : Yojson.Safe.t = failwith "unimplemented"
 
 let of_json (_ : Catalog.t) (_ : Yojson.Safe.t) : t option =
   failwith "unimplemented"

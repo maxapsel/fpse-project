@@ -131,23 +131,91 @@ val view : t -> battle_view
 val other_side : Types.side -> Types.side
 (** Return the opposite side of the given side. *)
 
-val team_for : t -> side:Types.side -> team_view
+val team_for : t -> Types.side -> team_view
 (** Return the view of the team for the given side. *)
 
-val with_team : t -> side:Types.side -> team_view -> t
+val with_team : t -> Types.side -> team_view -> t
 (** Return a new battle state with the team for the given side replaced by the
     provided team view. *)
 
 val active : team_view -> combatant
 (** Return the active Pokémon for the given team view. *)
 
-val legal_actions : t -> side:Types.side -> action list
+val update_active : t -> Types.side -> (combatant -> combatant) -> t
+(** Return a new battle state with the active Pokémon for the given side updated
+    by the provided function. *)
+
+val fainted : combatant -> bool
+(** Return true if the given combatant has fainted (its current HP is 0). *)
+
+val bench : team_view -> Types.team_slot list
+(** Return the list of bench slots for the given team view, in stable order. *)
+
+val catalog_move : t -> combatant -> Types.move_slot -> Catalog.move
+(** Look up the catalog move for the given combatant and move slot. *)
+
+val legal_actions : t -> Types.side -> action list
 (** Return legal actions in stable order, or [] when that side owes no such
     action. *)
 
-val legal_replacements : t -> side:Types.side -> Types.team_slot list
+val legal_replacements : t -> Types.side -> Types.team_slot list
 (** Return legal replacement slots in stable order, or [] when that side owes no
     such replacement. *)
+
+val switch : t -> Types.side -> Types.team_slot -> t * event list
+(** Perform a switch action for the given side, replacing the active Pokémon
+    with the one in the specified slot. *)
+
+val pokemon_ref : t -> Types.side -> Types.pokemon_ref
+(** Return a reference to the active Pokémon for the given side. *)
+
+val species_of : t -> combatant -> Catalog.species
+(** Look up the catalog species for the given combatant. *)
+
+type action_category = Move | Switch
+
+type order_key = {
+  category : action_category;
+  priority : Catalog.priority;
+  speed : Types.speed;
+}
+
+val order_key : t -> Types.side -> action -> order_key
+(** Return the order key for the given side and action, which determines the
+    order in which actions are resolved. *)
+
+val spend_pp : combatant -> Types.move_slot -> combatant
+(** Return new combatant with the PP of the given move slot decremented by 1. *)
+
+val damage :
+  Catalog.species ->
+  Catalog.species ->
+  damage_class:Catalog.damage_class ->
+  power:int ->
+  element:Types.element option ->
+  float
+
+val hit :
+  t ->
+  Types.side ->
+  damage_class:Catalog.damage_class ->
+  power:int ->
+  element:Types.element option ->
+  t * event list
+(** Apply damage to the active Pokémon on the given side. *)
+
+val weighted : float -> 'a -> 'a Types.weighted_outcome
+(* Create a weighted outcome from a probability and a value. *)
+
+val execute :
+  t -> Types.side -> action -> (t * event list) Types.weighted_outcome list
+(* Execute an action and return a list of possible outcomes. *)
+
+val replacement_phase : t -> phase
+(* Return the replacement phase for the given battle state. *)
+
+val finish_round : t -> event list -> resolution
+(* Finish the current round of the battle. *)
 
 val round_outcomes :
   t ->
@@ -163,13 +231,6 @@ val replace :
   (resolution, action_error) result
 (** Perform a replacement action for the given side, replacing the active
     Pokémon with the one in the specified slot. *)
-
-type position_key =
-  | PositionKey of string
-      (** A key that uniquely identifies a position in the battle. *)
-
-val position_key : t -> position_key
-(** Return a key that uniquely identifies the current position in the battle. *)
 
 val to_json : t -> Yojson.Safe.t
 (** Convert the battle state to a JSON value. *)
