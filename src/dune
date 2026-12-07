@@ -1,0 +1,4 @@
+(library
+ (name pokelab)
+ (modules types catalog team battle rng ai search)
+ (libraries yojson))
