@@ -406,7 +406,7 @@ let execute battle side action =
     | Use_item _ ->
         failwith "unimplemented" (* TODO: handle items/status effects *)
 
-let replacement_phase battle = 
+let replacement_phase battle =
   let needs side = fainted (active (team_for battle side)) in
   match (needs Types.Player, needs Types.Opponent) with
   | true, true -> Replacing Both_replacements
@@ -414,18 +414,96 @@ let replacement_phase battle =
   | false, true -> Replacing Opponent_replacement
   | false, false -> Choosing_actions
 
-let round_outcomes (_ : t) (_ : round_actions) :
-    (resolution Types.weighted_outcome list, action_error) result =
-  failwith "unimplemented"
+let finish_round battle events =
+  let defeated side =
+    let team = team_for battle side in
+    fainted (active team) && bench team = []
+  in
+  let (Types.RoundNumber round) = battle.state.round_number in
+  let phase =
+    match (defeated Types.Player, defeated Types.Opponent) with
+    | true, true -> Finished (Draw Both_teams_fainted)
+    | true, false -> Finished (Winner Types.Opponent)
+    | false, true -> Finished (Winner Types.Player)
+    | false, false when round >= 200 -> Finished (Draw Round_limit_reached)
+    | false, false -> replacement_phase battle
+  in
+  let round_number, events =
+    match phase with
+    | Finished outcome ->
+        (battle.state.round_number, events @ [ Battle_ended outcome ])
+    | _ -> (Types.RoundNumber (round + 1), events)
+  in
+  {
+    resulting_battle =
+      { battle with state = { battle.state with phase; round_number } };
+    events;
+  }
 
-let replace (_ : t) ~side:(_ : Types.side)
-    ~replacement_slot:(_ : Types.team_slot) : (resolution, action_error) result
-    =
-  failwith "unimplemented"
+let round_outcomes battle { player_action; opponent_action } =
+  let open Types in
+  match battle.state.phase with
+  | Replacing _ | Finished _ ->
+      Error (Wrong_phase { actual_phase = battle.state.phase })
+  | Choosing_actions ->
+      if not (List.mem player_action (legal_actions battle ~side:Player)) then
+        Error (Illegal_action { side = Player; attempted = player_action })
+      else if
+        not (List.mem opponent_action (legal_actions battle ~side:Opponent))
+      then
+        Error (Illegal_action { side = Opponent; attempted = opponent_action })
+      else
+        let player_first =
+          ((PLayer, player_action), (Opponent, opponent_action))
+        in
+        let opponent_first =
+          ((Opponent, opponent_action), (Player, player_action))
+        in
+        let order =
+          compare
+            (order_key battle Player player_action)
+            (order_key battle Opponent opponent_action)
+        in
+        let orders =
+          if order > 0 then [ weighted 1. player_first ]
+          else if order < 0 then [ weighted 1. opponent_first ]
+          else [ weighted 0.5 player_first; weighted 0.5 opponent_first ]
+        in
+        let resolve_order
+            { probability; outcome = (first, action), (second, reply) } =
+          let resolve_reply
+              {
+                probability = first_weight;
+                outcome = after_first, first_events;
+              } =
+            execute after_first second reply
+            |> List.map
+                 (fun
+                   {
+                     probability = second_weight;
+                     outcome = after_second, second_events;
+                   }
+                 ->
+                   weighted
+                     (probability *. first_weight *. second_weight)
+                     (finish_round after_second (first_events @ second_events)))
+          in
+          List.concat (List.map resolve_reply orders)
+        in
+        Ok (List.concat (List.map resolve_order orders))
 
-type position_key = PositionKey of string
-
-let position_key (_ : t) : position_key = failwith "unimplemented"
+let replace battle ~side ~replacement_slot =
+  match battle.state.phase with
+  | Choosing_actions | Finished _ ->
+      Error (Wrong_phase { actual_phase = battle.state.phase })
+  | Replacing _ ->
+      if not (List.mem replacement_slot (legal_replacements battle ~side)) then
+        Error (Illegal_replacement { side; slot = replacement_slot })
+      else
+        let battle, events = switch battle side replacement_slot in
+        let phase = replacement_phase battle in
+        Ok { resulting_battle = { battle with state = { battle.state with phase } }; events }
+  
 let to_json (_ : t) : Yojson.Safe.t = failwith "unimplemented"
 
 let of_json (_ : Catalog.t) (_ : Yojson.Safe.t) : t option =
