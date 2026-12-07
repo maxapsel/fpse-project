@@ -160,7 +160,7 @@ let ailment at value : Types.ailment =
   | "burn" -> Burn
   | "freeze" -> Freeze
   | "paralysis" -> Paralysis
-  | "poisoned" -> Poisoned
+  | "poison" | "poisoned" -> Poisoned
   | "sleep" -> Sleep
   | "drowsiness" -> Drowsiness
   | _ -> invalid_field at "ailment" "unknown ailment"
