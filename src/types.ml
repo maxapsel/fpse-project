@@ -84,14 +84,30 @@ type 'a bag_slots = {
 
 type 'a move_slots = { move1 : 'a; move2 : 'a; move3 : 'a; move4 : 'a }
 
-let team_at (team : 'a team_slots) ~slot:(slot : team_slot) : 'a =
-  failwith "unimplemented"
+let team_at (team : 'a team_slots) ~(slot : team_slot) : 'a =
+  match slot with
+  | TeamSlot1 -> team.member1
+  | TeamSlot2 -> team.member2
+  | TeamSlot3 -> team.member3
+  | TeamSlot4 -> team.member4
+  | TeamSlot5 -> team.member5
+  | TeamSlot6 -> team.member6
 
-let bag_at (bag : 'a bag_slots) ~slot:(slot : bag_slot) : 'a =
-  failwith "unimplemented"
+let bag_at (bag : 'a bag_slots) ~(slot : bag_slot) : 'a =
+  match slot with
+  | BagSlot1 -> bag.item1
+  | BagSlot2 -> bag.item2
+  | BagSlot3 -> bag.item3
+  | BagSlot4 -> bag.item4
+  | BagSlot5 -> bag.item5
+  | BagSlot6 -> bag.item6
 
-let move_at (moves : 'a move_slots) ~slot:(slot : move_slot) : 'a =
-  failwith "unimplemented"
+let move_at (moves : 'a move_slots) ~(slot : move_slot) : 'a =
+  match slot with
+  | MoveSlot1 -> moves.move1
+  | MoveSlot2 -> moves.move2
+  | MoveSlot3 -> moves.move3
+  | MoveSlot4 -> moves.move4
 
 type pokemon_ref = { side : side; slot : team_slot }
 
