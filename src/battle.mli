@@ -154,11 +154,11 @@ val bench : team_view -> Types.team_slot list
 val catalog_move : t -> combatant -> Types.move_slot -> Catalog.move
 (** Look up the catalog move for the given combatant and move slot. *)
 
-val legal_actions : t -> Types.side -> action list
+val legal_actions : t -> side:Types.side -> action list
 (** Return legal actions in stable order, or [] when that side owes no such
     action. *)
 
-val legal_replacements : t -> Types.side -> Types.team_slot list
+val legal_replacements : t -> side:Types.side -> Types.team_slot list
 (** Return legal replacement slots in stable order, or [] when that side owes no
     such replacement. *)
 

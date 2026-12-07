@@ -16,7 +16,7 @@ let sample (rng : t) (outcomes : 'a Types.weighted_outcome list) :
   else
     let outcomes = List.filter (fun entry -> weight entry > 0.) outcomes in
     let total =
-      List.fold_left (fun sum entry -> sum.weight entry) 0. outcomes
+      List.fold_left (fun sum entry -> sum +. weight entry) 0. outcomes
     in
     if total = 0. || not (Float.is_finite total) then None
     else

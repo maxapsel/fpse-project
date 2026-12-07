@@ -107,13 +107,13 @@ let create catalog ~player ~opponent =
       let moves =
         Types.
           {
-            move1 = move Types.Move1;
-            move2 = move Types.Move2;
-            move3 = move Types.Move3;
-            move4 = move Types.Move4;
+            move1 = move Types.MoveSlot1;
+            move2 = move Types.MoveSlot2;
+            move3 = move Types.MoveSlot3;
+            move4 = move Types.MoveSlot4;
           }
       in
-      let maximum_hp = species.base_stats.hp in
+      let maximum_hp = species.stats.hp in
       {
         species_id;
         current_hp = maximum_hp;
@@ -197,12 +197,12 @@ let fainted combatant = combatant.current_hp = Types.HP 0
 let bench team =
   Types.
     [
-      team.members.member1;
-      team.members.member2;
-      team.members.member3;
-      team.members.member4;
-      team.members.member5;
-      team.members.member6;
+      TeamSlot1;
+      TeamSlot2;
+      TeamSlot3;
+      TeamSlot4;
+      TeamSlot5;
+      TeamSlot6;
     ]
   |> List.filter (fun slot ->
       slot <> team.active_pokemon
@@ -221,7 +221,7 @@ let legal_actions battle ~side =
       let moves =
         Types.[ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
         |> List.filter_map (fun slot ->
-            let { remaining_pp = Types.PP; _ } =
+            let { remaining_pp = Types.PP pp; _ } =
               Types.move_at pokemon.moves ~slot
             in
             match (catalog_move battle pokemon slot).kind with
@@ -290,7 +290,7 @@ let damage (attacker : Catalog.species) (defender : Catalog.species)
   let attack, defense =
     match damage_class with
     | Catalog.Physical ->
-        let (Types.Attack attack) = attack.stats.attack in
+        let (Types.Attack attack) = attacker.stats.attack in
         let (Types.Defense defense) = defender.stats.defense in
         (attack, defense)
     | Catalog.Special ->
@@ -395,7 +395,7 @@ let execute battle side action =
         else
           let hit_battle, events =
             match move.kind with
-            | Catalog.Damagine { damage_class; power = Catalog.MovePower power }
+            | Catalog.Damaging { damage_class; power = Catalog.MovePower power }
               ->
                 hit battle side ~damage_class ~power
                   ~element:(Some move.element)
@@ -454,7 +454,7 @@ let round_outcomes battle { player_action; opponent_action } =
         Error (Illegal_action { side = Opponent; attempted = opponent_action })
       else
         let player_first =
-          ((PLayer, player_action), (Opponent, opponent_action))
+          ((Player, player_action), (Opponent, opponent_action))
         in
         let opponent_first =
           ((Opponent, opponent_action), (Player, player_action))
@@ -488,7 +488,7 @@ let round_outcomes battle { player_action; opponent_action } =
                      (probability *. first_weight *. second_weight)
                      (finish_round after_second (first_events @ second_events)))
           in
-          List.concat (List.map resolve_reply orders)
+          List.concat_map resolve_reply (execute battle first action)
         in
         Ok (List.concat (List.map resolve_order orders))
 

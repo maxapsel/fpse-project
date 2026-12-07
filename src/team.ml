@@ -22,10 +22,10 @@ let of_trainer (catalog : Catalog.t) (trainer_id : Types.trainer_id) : (t, error
 let selection (team : t) : selection = 
   failwith "unimplemented"
 
-let member (team : t) (slot : Types.team_slot) : Types.species_id =
+let member (team : t) ~slot:(slot : Types.team_slot) : Types.species_id =
   failwith "unimplemented"
 
-let item (team : t) (slot : Types.bag_slot) : Types.item_id =
+let item (team : t) ~slot:(slot : Types.bag_slot) : Types.item_id =
   failwith "unimplemented"
 
 type fingerprint = TeamFingerprint of string
