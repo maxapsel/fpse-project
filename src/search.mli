@@ -47,5 +47,15 @@ end
 module Make (Model : MODEL) : sig
   val best_action :
     limits:limits -> Model.state -> (Model.action decision, error) result
-  (** Return the best action to take in a state, given the search limits. *)
+  (** Return the best action to take in a state, given the search limits.
+
+      This is a depth-limited expectimax: the action with the highest expected
+      value [limits.max_depth] steps ahead, where each action's outcome weights
+      must sum to 1. Anything the deciding agent does not control (dice,
+      accuracy rolls, an opponent's unknown choice) belongs in [outcomes]. Ties
+      go to the action listed first. [limits.max_nodes] is not used yet; the
+      node budget is for Hard.
+
+      Returns [Error Invalid_limits] if [limits.max_depth] is below 1 and
+      [Error No_legal_action] if the state has no legal actions. *)
 end
