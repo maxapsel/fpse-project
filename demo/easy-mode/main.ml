@@ -40,34 +40,27 @@ let choose describe choices =
   in
   read ()
 
-let member (team : Battle.team_view) slot = team_at team.members ~slot
-let active (team : Battle.team_view) = member team team.active_pokemon
-
-let pokemon_name catalog (pokemon : Battle.combatant) =
-  (Option.get (Catalog.species catalog pokemon.species_id)).species_name
-
-let move_name catalog id =
-  (Option.get (Catalog.move catalog id)).move_name
-
-let describe_pokemon catalog (pokemon : Battle.combatant) =
+let describe_pokemon battle (pokemon : Battle.combatant) =
+  let species = Battle.species_of battle pokemon in
   let HP hp = pokemon.current_hp in
   let HP max_hp = pokemon.maximum_hp in
-  Printf.sprintf "%s (%d/%d HP)" (pokemon_name catalog pokemon) hp max_hp
+  Printf.sprintf "%s (%d/%d HP)" species.species_name hp max_hp
 
-let describe_action catalog team = function
+let describe_action battle team = function
   | Battle.Use_move slot ->
-      let move = move_at (active team).moves ~slot in
-      let PP pp = move.remaining_pp in
-      Printf.sprintf "%s (%d PP)" (move_name catalog move.move_id) pp
+      let pokemon = Battle.active team in
+      let move = Battle.catalog_move battle pokemon slot in
+      let PP pp = (Types.move_at pokemon.moves ~slot).remaining_pp in
+      Printf.sprintf "%s (%d PP)" move.move_name pp
   | Battle.Switch_to slot ->
-      "Switch to " ^ describe_pokemon catalog (member team slot)
+      "Switch to " ^ describe_pokemon battle (Types.team_at team.members ~slot)
   | Battle.Use_struggle -> "Struggle"
   | Battle.Use_item _ -> "Use item"
 
 let side_name = function Player -> "Player" | Opponent -> "Opponent"
 
 let used_move_name catalog = function
-  | Battle.Catalog_move id -> move_name catalog id
+  | Battle.Catalog_move id -> (Option.get (Catalog.move catalog id)).move_name
   | Battle.Struggle_move -> "Struggle"
 
 let print_event catalog = function
@@ -98,10 +91,10 @@ let play catalog initial_battle initial_rng =
     | Battle.Choosing_actions ->
         let RoundNumber round = view.round_number in
         Printf.printf "\nRound %d\nPlayer: %s\nOpponent: %s\n" round
-          (describe_pokemon catalog (active view.player_team))
-          (describe_pokemon catalog (active view.opponent_team));
+          (describe_pokemon battle (Battle.active view.player_team))
+          (describe_pokemon battle (Battle.active view.opponent_team));
         let player_action =
-          choose (describe_action catalog view.player_team)
+          choose (describe_action battle view.player_team)
             (Battle.legal_actions battle ~side:Player)
         in
         let ai = choose_opponent battle rng in
@@ -120,7 +113,8 @@ let play catalog initial_battle initial_rng =
         print_endline "Choose a replacement.";
         let replacement_slot =
           choose
-            (fun slot -> describe_pokemon catalog (member view.player_team slot))
+            (fun slot ->
+              describe_pokemon battle (Types.team_at view.player_team.members ~slot))
             (Battle.legal_replacements battle ~side:Player)
         in
         let resolution =
