@@ -44,10 +44,8 @@ let test_hp_advantage _ =
   assert_bool "the AI is behind when it is hurt" (value hurt_opponent < 0.)
 
 let test_condition_penalty _ =
-  let poisoned = set_condition Poisoned (battle 25 25) Opponent in
-  let asleep =
-    set_condition (Asleep { remaining_turns = Sleep2 }) (battle 25 25) Opponent
-  in
+  let poisoned = set_condition (Some Poisoned) (battle 25 25) Opponent in
+  let asleep = set_condition (Some (Sleep Sleep2)) (battle 25 25) Opponent in
   assert_bool "poison counts against the AI" (close (value poisoned) (-0.1));
   assert_bool "sleep costs more than poison" (value asleep < value poisoned)
 

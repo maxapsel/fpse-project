@@ -1,15 +1,9 @@
 type t
 (** Immutable battle state, including its catalog and rules. *)
 
-type condition =
-  | Healthy
-  | Burned
-  | Frozen
-  | Paralyzed
-  | Poisoned
-  | Drowsy
-  | Asleep of { remaining_turns : Types.sleep_turns }
-      (** A Pokémon's current condition. *)
+type condition = Types.sleep_turns Types.status option
+(** A Pokémon's current condition: [None] when healthy, otherwise its status.
+    This reuses {!Types.status}; while asleep it carries the turns left. *)
 
 type move_state = { move_id : Types.move_id; remaining_pp : Types.pp }
 (** A move in a Pokémon's move set and the PP it has left. *)

@@ -72,7 +72,7 @@ let item_cases =
     ("ether", Restore_pp (PP 10));
     ("revive", Revive { fraction_of_max_hp = fraction 1 2 });
     ("antidote", Cure Poisoned);
-    ("awakening", Cure Sleep);
+    ("awakening", Cure (Sleep ()));
     ("burn-heal", Cure Burn);
     ("ice-heal", Cure Freeze);
     ("paralyze-heal", Cure Paralysis);

@@ -20,8 +20,26 @@ type element =
   | Dragon
 
 type elemental_typing = Mono of element | Dual of element * element
-type ailment = Burn | Freeze | Paralysis | Poisoned | Sleep | Drowsiness
+
+type 'sleep status =
+  | Burn
+  | Freeze
+  | Paralysis
+  | Poisoned
+  | Sleep of 'sleep
+  | Drowsiness
+
+type ailment = unit status
 type sleep_turns = Sleep1 | Sleep2 | Sleep3
+
+let ailment_of_status : 'sleep status -> ailment = function
+  | Burn -> Burn
+  | Freeze -> Freeze
+  | Paralysis -> Paralysis
+  | Poisoned -> Poisoned
+  | Sleep _ -> Sleep ()
+  | Drowsiness -> Drowsiness
+
 type species_id = SpeciesID of int
 type move_id = MoveID of string
 type item_id = ItemID of string

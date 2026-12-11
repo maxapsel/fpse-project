@@ -1,12 +1,4 @@
-type condition =
-  | Healthy
-  | Burned
-  | Frozen
-  | Paralyzed
-  | Poisoned
-  | Drowsy
-  | Asleep of { remaining_turns : Types.sleep_turns }
-
+type condition = Types.sleep_turns Types.status option
 type move_state = { move_id : Types.move_id; remaining_pp : Types.pp }
 
 type combatant = {
@@ -118,7 +110,7 @@ let create catalog ~player ~opponent =
         species_id;
         current_hp = maximum_hp;
         maximum_hp;
-        condition = Healthy;
+        condition = None;
         moves;
       }
     in
@@ -226,14 +218,8 @@ let with_pp pokemon slot remaining_pp =
   in
   { pokemon with moves }
 
-let ailment_of_condition = function
-  | Healthy -> None
-  | Burned -> Some Types.Burn
-  | Frozen -> Some Types.Freeze
-  | Paralyzed -> Some Types.Paralysis
-  | Poisoned -> Some Types.Poisoned
-  | Drowsy -> Some Types.Drowsiness
-  | Asleep _ -> Some Types.Sleep
+let ailment_of_condition condition =
+  Option.map Types.ailment_of_status condition
 
 (* A fraction of a Pokémon's HP, rounded down. *)
 let hp_fraction (Types.HP hp) fraction = Utils.Fraction.scale hp fraction
@@ -266,7 +252,7 @@ let item_update battle team item_effect target =
         restore_hp pokemon amount
     | Cure ailment, Pokemon_target _
       when ailment_of_condition pokemon.condition = Some ailment ->
-        Some { pokemon with condition = Healthy }
+        Some { pokemon with condition = None }
     | Revive { fraction_of_max_hp }, Pokemon_target _ when fainted pokemon ->
         let hp = max 1 (hp_fraction pokemon.maximum_hp fraction_of_max_hp) in
         Some { pokemon with current_hp = Types.HP hp }
@@ -360,7 +346,7 @@ let order_key battle side action =
   let (Types.Speed speed) = (species_of battle pokemon).stats.speed in
   let speed, quarter_units =
     match pokemon.condition with
-    | Paralyzed | Drowsy ->
+    | Some (Types.Paralysis | Types.Drowsiness) ->
         (* Keep the fractional speed for ties without scaling the whole stat. *)
         let quarters = speed mod 4 * 3 in
         ((speed / 4 * 3) + (quarters / 4), quarters mod 4)
@@ -442,7 +428,8 @@ let hit battle side ~damage_class ~power ~element =
       ~damage_class ~power ~element
   in
   let amount =
-    if defender.condition = Drowsy then floor (amount *. 1.33) else amount
+    if defender.condition = Some Types.Drowsiness then floor (amount *. 1.33)
+    else amount
   in
   let (Types.HP old_hp) = defender.current_hp in
   if amount = 0. || old_hp = 0 then (battle, [])
@@ -464,16 +451,16 @@ let continue_outcomes outcomes next =
           weighted (probability *. chance) (battle, events @ more)))
     outcomes
 
-let inflicted_conditions = function
-  | Types.Burn -> [ weighted 1. Burned ]
-  | Freeze -> [ weighted 1. Frozen ]
-  | Paralysis -> [ weighted 1. Paralyzed ]
-  | Poisoned -> [ weighted 1. Poisoned ]
-  | Drowsiness -> [ weighted 1. Drowsy ]
-  | Sleep ->
+let inflicted_conditions :
+    Types.ailment -> condition Types.weighted_outcome list = function
+  | Types.Burn -> [ weighted 1. (Some Types.Burn) ]
+  | Freeze -> [ weighted 1. (Some Types.Freeze) ]
+  | Paralysis -> [ weighted 1. (Some Types.Paralysis) ]
+  | Poisoned -> [ weighted 1. (Some Types.Poisoned) ]
+  | Drowsiness -> [ weighted 1. (Some Types.Drowsiness) ]
+  | Sleep () ->
       List.map
-        (fun remaining_turns ->
-          weighted (1. /. 3.) (Asleep { remaining_turns }))
+        (fun turns -> weighted (1. /. 3.) (Some (Types.Sleep turns)))
         Types.[ Sleep1; Sleep2; Sleep3 ]
 
 let apply_move_effect battle side move_effect =
@@ -483,7 +470,7 @@ let apply_move_effect battle side move_effect =
   | Catalog.Inflict { target; ailment; chance } ->
       let target = target_side target in
       let pokemon = active (team_for battle target) in
-      if fainted pokemon || pokemon.condition <> Healthy || chance = 0. then
+      if fainted pokemon || Option.is_some pokemon.condition || chance = 0. then
         unchanged
       else
         let inflicted =
@@ -509,24 +496,24 @@ let attempt_move battle side perform =
     Action_skipped { pokemon = pokemon_ref battle side; reason }
   in
   match pokemon.condition with
-  | Frozen ->
+  | Some Types.Freeze ->
       continue_outcomes
-        [ weighted 0.2 (change_condition battle side Healthy) ]
+        [ weighted 0.2 (change_condition battle side None) ]
         perform
       @ [ weighted 0.8 (battle, [ skip Frozen_solid ]) ]
-  | Paralyzed ->
+  | Some Paralysis ->
       continue_outcomes [ weighted 0.75 (battle, []) ] perform
       @ [ weighted 0.25 (battle, [ skip Fully_paralyzed ]) ]
-  | Asleep { remaining_turns } ->
+  | Some (Sleep remaining_turns) ->
       let condition =
         match remaining_turns with
-        | Types.Sleep1 -> Healthy
-        | Sleep2 -> Asleep { remaining_turns = Types.Sleep1 }
-        | Sleep3 -> Asleep { remaining_turns = Types.Sleep2 }
+        | Types.Sleep1 -> None
+        | Sleep2 -> Some (Types.Sleep Types.Sleep1)
+        | Sleep3 -> Some (Types.Sleep Types.Sleep2)
       in
       let battle, events = change_condition battle side condition in
       [ weighted 1. (battle, skip Fast_asleep :: events) ]
-  | Healthy | Burned | Poisoned | Drowsy -> perform battle
+  | None | Some (Burn | Poisoned | Drowsiness) -> perform battle
 
 let use_move battle side slot =
   let pokemon = active (team_for battle side) in
@@ -649,8 +636,8 @@ let residual_damage battle side =
     change_active_hp battle side hp
   in
   match pokemon.condition with
-  | Burned when current > 0 -> tick 16
-  | Poisoned when current > 0 -> tick 8
+  | Some Types.Burn when current > 0 -> tick 16
+  | Some Types.Poisoned when current > 0 -> tick 8
   | _ -> (battle, [])
 
 let finish_round battle events =

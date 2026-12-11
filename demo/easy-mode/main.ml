@@ -57,24 +57,27 @@ let choose describe choices =
 let pokemon_name battle pokemon =
   (Battle.species_of battle pokemon).species_name
 
-let describe_condition = function
-  | Battle.Healthy -> "healthy"
-  | Burned -> "burned"
-  | Frozen -> "frozen"
-  | Paralyzed -> "paralyzed"
+let describe_status : sleep_turns status -> string = function
+  | Burn -> "burned"
+  | Freeze -> "frozen"
+  | Paralysis -> "paralyzed"
   | Poisoned -> "poisoned"
-  | Drowsy -> "drowsy"
-  | Asleep { remaining_turns = Sleep1 } -> "asleep (1 move attempt left)"
-  | Asleep { remaining_turns = Sleep2 } -> "asleep (2 move attempts left)"
-  | Asleep { remaining_turns = Sleep3 } -> "asleep (3 move attempts left)"
+  | Drowsiness -> "drowsy"
+  | Sleep Sleep1 -> "asleep (1 move attempt left)"
+  | Sleep Sleep2 -> "asleep (2 move attempts left)"
+  | Sleep Sleep3 -> "asleep (3 move attempts left)"
+
+let describe_condition : Battle.condition -> string = function
+  | None -> "healthy"
+  | Some status -> describe_status status
 
 let describe_pokemon battle (pokemon : Battle.combatant) =
   let (HP hp) = pokemon.current_hp in
   let (HP max_hp) = pokemon.maximum_hp in
   let status =
     match pokemon.condition with
-    | Battle.Healthy -> ""
-    | condition -> ", " ^ describe_condition condition
+    | None -> ""
+    | Some status -> ", " ^ describe_status status
   in
   Printf.sprintf "%s (%d/%d HP%s)"
     (pokemon_name battle pokemon)

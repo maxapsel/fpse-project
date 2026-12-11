@@ -154,11 +154,11 @@ let test_order_keys _ =
 
 let inflicted_cases : (ailment * Battle.condition) list =
   [
-    (Burn, Burned);
-    (Freeze, Frozen);
-    (Paralysis, Paralyzed);
-    (Poisoned, Poisoned);
-    (Drowsiness, Drowsy);
+    (Burn, Some Burn);
+    (Freeze, Some Freeze);
+    (Paralysis, Some Paralysis);
+    (Poisoned, Some Poisoned);
+    (Drowsiness, Some Drowsiness);
   ]
 
 let inflicted_tests =
@@ -173,14 +173,10 @@ let inflicted_tests =
     inflicted_cases
 
 let test_inflicted_sleep _ =
-  let outcomes = Battle.inflicted_conditions Sleep in
+  let outcomes = Battle.inflicted_conditions (Sleep ()) in
   assert_equal
     ~printer:(string_of_list string_of_condition)
-    [
-      Asleep { remaining_turns = Sleep1 };
-      Asleep { remaining_turns = Sleep2 };
-      Asleep { remaining_turns = Sleep3 };
-    ]
+    [ Some (Sleep Sleep1); Some (Sleep Sleep2); Some (Sleep Sleep3) ]
     (List.map (fun { outcome; _ } -> outcome) outcomes);
   assert_bool "sleep lengths are equally likely"
     (close 1. (total_probability outcomes))
@@ -211,7 +207,7 @@ let no_effect_cases =
   [
     ("zero chance", Fun.id, paralyze 0.);
     ( "foe already has a condition",
-      (fun b -> set_condition Burned b Opponent),
+      (fun b -> set_condition (Some Burn) b Opponent),
       paralyze 1. );
     ("foe fainted", (fun b -> set_hp 0 b Opponent), paralyze 1.);
   ]
@@ -229,7 +225,7 @@ let test_partial_chance _ =
   let outcomes = Battle.apply_move_effect (battle 25 9) Player (paralyze 0.3) in
   assert_equal
     ~printer:(string_of_list string_of_condition)
-    [ Paralyzed; Healthy ]
+    [ Some Paralysis; None ]
     (List.map
        (fun { outcome = after, _; _ } -> (active_on after Opponent).condition)
        outcomes);
@@ -317,12 +313,14 @@ let probability_cases =
   [
     ("healthy", Fun.id);
     ( "paralyzed and frozen",
-      fun b -> set_condition Frozen (set_condition Paralyzed b Player) Opponent
-    );
+      fun b ->
+        set_condition (Some Freeze)
+          (set_condition (Some Paralysis) b Player)
+          Opponent );
     ( "asleep and drowsy",
       fun b ->
-        set_condition Drowsy
-          (set_condition (Asleep { remaining_turns = Sleep2 }) b Player)
+        set_condition (Some Drowsiness)
+          (set_condition (Some (Sleep Sleep2)) b Player)
           Opponent );
   ]
 
@@ -453,10 +451,10 @@ let test_round_limit _ =
 (* Burn takes 1/16 of max HP and poison 1/8, but always at least 1. *)
 let residual_cases : (string * Battle.condition * int * int) list =
   [
-    ("burn", Burned, 140, 140 - 8);
-    ("poison", Poisoned, 140, 140 - 17);
-    ("burn on 10 max HP", Burned, 10, 9);
-    ("poison on 7 max HP", Poisoned, 7, 6);
+    ("burn", Some Burn, 140, 140 - 8);
+    ("poison", Some Poisoned, 140, 140 - 17);
+    ("burn on 10 max HP", Some Burn, 10, 9);
+    ("poison on 7 max HP", Some Poisoned, 7, 6);
   ]
 
 let residual_tests =

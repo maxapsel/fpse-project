@@ -172,16 +172,23 @@ let string_of_move_slot = function
   | MoveSlot3 -> "MoveSlot3"
   | MoveSlot4 -> "MoveSlot4"
 
-let string_of_condition : Battle.condition -> string = function
-  | Healthy -> "Healthy"
-  | Burned -> "Burned"
-  | Frozen -> "Frozen"
-  | Paralyzed -> "Paralyzed"
+let string_of_status (to_string : 'sleep -> string) : 'sleep status -> string =
+  function
+  | Burn -> "Burn"
+  | Freeze -> "Freeze"
+  | Paralysis -> "Paralysis"
   | Poisoned -> "Poisoned"
-  | Drowsy -> "Drowsy"
-  | Asleep { remaining_turns = Sleep1 } -> "Asleep 1"
-  | Asleep { remaining_turns = Sleep2 } -> "Asleep 2"
-  | Asleep { remaining_turns = Sleep3 } -> "Asleep 3"
+  | Drowsiness -> "Drowsiness"
+  | Sleep turns -> "Sleep " ^ to_string turns
+
+let string_of_sleep_turns = function
+  | Sleep1 -> "1"
+  | Sleep2 -> "2"
+  | Sleep3 -> "3"
+
+let string_of_condition : Battle.condition -> string = function
+  | None -> "Healthy"
+  | Some status -> string_of_status string_of_sleep_turns status
 
 let string_of_action : Battle.action -> string = function
   | Use_move slot -> "Use_move " ^ string_of_move_slot slot

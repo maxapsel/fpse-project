@@ -26,10 +26,10 @@ let win_value = 1000.
 let alive_bonus = 0.1
 
 let condition_penalty : Battle.condition -> float = function
-  | Healthy -> 0.
-  | Burned | Poisoned | Drowsy -> 0.1
-  | Paralyzed -> 0.15
-  | Frozen | Asleep _ -> 0.2
+  | None -> 0.
+  | Some (Burn | Poisoned | Drowsiness) -> 0.1
+  | Some Paralysis -> 0.15
+  | Some (Freeze | Sleep _) -> 0.2
 
 let combatant_value (pokemon : Battle.combatant) =
   if Battle.fainted pokemon then 0.

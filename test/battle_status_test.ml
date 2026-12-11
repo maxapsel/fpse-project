@@ -118,7 +118,7 @@ let test_sleep catalog =
           outcomes));
   List.iter
     (fun remaining_turns ->
-      let condition = Asleep { remaining_turns } in
+      let condition = Some (Sleep remaining_turns) in
       check "sleep duration is drawn uniformly after accuracy"
         (close 0.25
            (chance
@@ -144,20 +144,22 @@ let test_move_effects catalog =
        (chance
           (fun (after, _) ->
             let target = active_on after Opponent in
-            target.condition = Burned
+            target.condition = Some Burn
             && hp target < hp (active_on before Opponent))
           (execute before Player ember)));
-  let poisoned = set before Opponent ~hp:100 ~condition:Poisoned in
+  let poisoned = set before Opponent ~hp:100 ~condition:(Some Poisoned) in
   check "secondary effects leave an existing ailment unchanged"
     (close 1.
        (chance
-          (fun (after, _) -> (active_on after Opponent).condition = Poisoned)
+          (fun (after, _) ->
+            (active_on after Opponent).condition = Some Poisoned)
           (execute poisoned Player ember)));
   let wave = execute (battle catalog 25 54) Player (Use_move MoveSlot2) in
   check "Thunder Wave can paralyze a Ground target on an accurate hit"
     (close 0.9
        (chance
-          (fun (after, _) -> (active_on after Opponent).condition = Paralyzed)
+          (fun (after, _) ->
+            (active_on after Opponent).condition = Some Paralysis)
           wave));
   let before = battle catalog 25 94 in
   let slam = execute before Player (Use_move MoveSlot4) in
@@ -173,7 +175,7 @@ let test_move_attempts catalog =
   let slot = MoveSlot3 in
   let action = Use_move slot in
   let starting_pp = pp (active_on before Player) slot in
-  let sleep = Asleep { remaining_turns = Sleep2 } in
+  let sleep = Some (Sleep Sleep2) in
   let asleep = set before Player ~hp:10 ~condition:sleep in
   let check_skip condition expected reason weight =
     let battle = set before Player ~hp:100 ~condition in
@@ -189,18 +191,17 @@ let test_move_attempts catalog =
             outcomes));
     outcomes
   in
-  ignore (check_skip sleep (Asleep { remaining_turns = Sleep1 }) Fast_asleep 1.);
-  ignore
-    (check_skip (Asleep { remaining_turns = Sleep1 }) Healthy Fast_asleep 1.);
-  ignore (check_skip Paralyzed Paralyzed Fully_paralyzed 0.25);
-  let freeze = check_skip Frozen Frozen Frozen_solid 0.8 in
+  ignore (check_skip sleep (Some (Sleep Sleep1)) Fast_asleep 1.);
+  ignore (check_skip (Some (Sleep Sleep1)) None Fast_asleep 1.);
+  ignore (check_skip (Some Paralysis) (Some Paralysis) Fully_paralyzed 0.25);
+  let freeze = check_skip (Some Freeze) (Some Freeze) Frozen_solid 0.8 in
   let (PP starting) = starting_pp in
   check "the thaw branch clears freeze and uses the selected move"
     (close 0.2
        (chance
           (fun (after, _) ->
             let user = active_on after Player in
-            user.condition = Healthy && pp user slot = PP (starting - 1))
+            user.condition = None && pp user slot = PP (starting - 1))
           freeze));
   let switched =
     round asleep (Switch_to TeamSlot2) (Switch_to TeamSlot2) |> certain
@@ -224,10 +225,10 @@ let test_modifiers catalog =
   let order battle =
     compare (order_key battle Player action) (order_key battle Opponent reply)
   in
-  let drowsy = set before Player ~hp:120 ~condition:Drowsy in
+  let drowsy = set before Player ~hp:120 ~condition:(Some Drowsiness) in
   check "paralysis and drowsiness reverse action order at equal priority"
     (order before > 0
-    && order (set before Player ~hp:120 ~condition:Paralyzed) < 0
+    && order (set before Player ~hp:120 ~condition:(Some Paralysis)) < 0
     && order drowsy < 0);
   let damage_received battle =
     let after, _ = execute battle Opponent reply |> certain in
@@ -241,7 +242,7 @@ let test_modifiers catalog =
 let test_fractional_speed catalog =
   let battle =
     update_active (battle catalog 6 54) Player (fun pokemon ->
-        { pokemon with condition = Drowsy })
+        { pokemon with condition = Some Drowsiness })
   in
   let action = Switch_to TeamSlot2 in
   let player_key = order_key battle Player action in
@@ -261,8 +262,8 @@ let test_residuals catalog =
   let battle = battle catalog 6 9 in
   let battle =
     set
-      (set battle Player ~hp:100 ~condition:Burned)
-      Opponent ~hp:100 ~condition:Poisoned
+      (set battle Player ~hp:100 ~condition:(Some Burn))
+      Opponent ~hp:100 ~condition:(Some Poisoned)
   in
   let after = (finish_round battle []).resulting_battle in
   check "burn and poison subtract their declared fractions of maximum HP"
@@ -280,8 +281,8 @@ let test_residuals catalog =
     [ Player; Opponent ];
   let last =
     set
-      (set battle Player ~hp:1 ~condition:Burned)
-      Opponent ~hp:1 ~condition:Poisoned
+      (set battle Player ~hp:1 ~condition:(Some Burn))
+      Opponent ~hp:1 ~condition:(Some Poisoned)
   in
   check "simultaneous residual knockouts require both replacements"
     ((view (finish_round last []).resulting_battle).phase

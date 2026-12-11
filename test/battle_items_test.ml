@@ -206,13 +206,13 @@ let test_revive () =
           pokemon with
           current_hp = HP 0;
           maximum_hp = HP 139;
-          condition = Burned;
+          condition = Some Burn;
         })
   in
   let revived = (resolve knocked_out revive switch_reply).resulting_battle in
   let reserve = member revived Player TeamSlot2 in
   check "Revive should round half HP down and preserve the target's condition"
-    (reserve.current_hp = HP 69 && reserve.condition = Burned);
+    (reserve.current_hp = HP 69 && reserve.condition = Some Burn);
   check "A revived Pokémon should be available to switch in"
     (List.mem switch_reply (legal_actions revived ~side:Player));
   let one_hp_maximum =
@@ -253,12 +253,12 @@ let test_ether () =
 let test_cures () =
   let cures =
     [
-      ("burn-heal", Burned);
-      ("ice-heal", Frozen);
-      ("paralyze-heal", Paralyzed);
-      ("antidote", Poisoned);
-      ("awakening", Asleep { remaining_turns = Sleep2 });
-      ("wake-tonic", Drowsy);
+      ("burn-heal", Some Burn);
+      ("ice-heal", Some Freeze);
+      ("paralyze-heal", Some Paralysis);
+      ("antidote", Some Poisoned);
+      ("awakening", Some (Sleep Sleep2));
+      ("wake-tonic", Some Drowsiness);
     ]
   in
   List.iter
@@ -266,17 +266,19 @@ let test_cures () =
       let initial = battle ~first_item () in
       let initial =
         update_active initial Player (fun pokemon ->
-            { pokemon with condition = Frozen })
+            { pokemon with condition = Some Freeze })
       in
       let action = pokemon_item BagSlot1 TeamSlot2 in
       rejects initial action;
-      let wrong_condition = if condition = Drowsy then Poisoned else Drowsy in
+      let wrong_condition =
+        if condition = Some Drowsiness then Some Poisoned else Some Drowsiness
+      in
       let wrong =
         update_reserve initial (fun pokemon ->
             { pokemon with condition = wrong_condition })
       in
       rejects wrong action;
-      let target_hp = if condition = Drowsy then HP 0 else HP 138 in
+      let target_hp = if condition = Some Drowsiness then HP 0 else HP 138 in
       let symptomatic =
         update_reserve initial (fun pokemon ->
             { pokemon with condition; current_hp = target_hp })
@@ -288,15 +290,15 @@ let test_cures () =
       check
         "A dedicated cure should remove only the targeted condition, even on a \
          fainted target"
-        (reserve.condition = Healthy
+        (reserve.condition = None
         && reserve.current_hp = target_hp
-        && (member resulting_battle Player TeamSlot1).condition = Frozen);
+        && (member resulting_battle Player TeamSlot1).condition = Some Freeze);
       check "A cure should emit a condition change for the selected target"
         (List.mem
            (Condition_changed
               {
                 pokemon = { side = Player; slot = TeamSlot2 };
-                new_condition = Healthy;
+                new_condition = None;
               })
            events))
     cures

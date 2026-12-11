@@ -26,18 +26,28 @@ type elemental_typing =
   | Dual of element * element
       (** A Pokémon has either a single or dual elemental typing. *)
 
-type ailment =
+type 'sleep status =
   | Burn
   | Freeze
   | Paralysis
   | Poisoned
-  | Sleep
-  | Drowsiness  (** The status effects that can affect a Pokémon. *)
+  | Sleep of 'sleep
+  | Drowsiness
+      (** The status effects that can affect a Pokémon. Only sleep carries extra
+          data, and what it carries depends on where the status is used: see
+          {!ailment} and [Battle.condition]. *)
+
+type ailment = unit status
+(** A status as the catalog names it, in a move's effect or a cure item: sleep
+    has no length yet ([Sleep ()]). *)
 
 type sleep_turns =
   | Sleep1
   | Sleep2
   | Sleep3  (** The number of turns a sleeping Pokémon has left to sleep. *)
+
+val ailment_of_status : 'sleep status -> ailment
+(** Forget how long a Pokémon will sleep, keeping which status it has. *)
 
 type species_id = SpeciesID of int
 type move_id = MoveID of string
