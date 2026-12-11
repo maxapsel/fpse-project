@@ -1,7 +1,15 @@
 ; Each test file is its own OUnit2 executable.
 
 (executables
- (names battle_items_test battle_status_test catalog_test)
+ (names
+  battle_items_test
+  battle_status_test
+  catalog_test
+  team_test
+  rng_test
+  search_test
+  ai_test
+  battle_core_test)
  (libraries pokelab ounit2))
 
 ; `dune test` runs every suite. BISECT_FILE sends coverage data to _bisect/
@@ -23,4 +31,9 @@
     (run touch _bisect/dummy)
     (run %{exe:battle_items_test.exe})
     (run %{exe:battle_status_test.exe})
-    (run %{exe:catalog_test.exe})))))
+    (run %{exe:catalog_test.exe})
+    (run %{exe:team_test.exe})
+    (run %{exe:rng_test.exe})
+    (run %{exe:search_test.exe})
+    (run %{exe:ai_test.exe})
+    (run %{exe:battle_core_test.exe})))))
