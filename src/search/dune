@@ -1,0 +1,6 @@
+; A game-independent expectimax search. It depends on nothing in the game.
+
+(library
+ (name search)
+ (instrumentation
+  (backend bisect_ppx_ng)))

@@ -7,7 +7,6 @@
    - Idle adds nothing.
    The game ends when no turns are left. A state's value is its score. *)
 
-open Pokelab
 open OUnit2
 
 type action = Safe | Also_safe | Gamble | Idle
@@ -38,12 +37,12 @@ struct
       }
     in
     match action with
-    | Safe | Also_safe -> [ { Types.outcome = after 1.; probability = 1. } ]
-    | Idle -> [ { outcome = after 0.; probability = 1. } ]
+    | Safe | Also_safe -> [ { Search.state = after 1.; probability = 1. } ]
+    | Idle -> [ { state = after 0.; probability = 1. } ]
     | Gamble ->
         [
-          { outcome = after 3.; probability = 0.5 };
-          { outcome = after 0.; probability = 0.5 };
+          { state = after 3.; probability = 0.5 };
+          { state = after 0.; probability = 0.5 };
         ]
 end
 

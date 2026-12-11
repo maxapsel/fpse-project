@@ -156,6 +156,8 @@ module Battle_model = struct
                           outcome.resulting_battle))
     in
     List.concat_map settle results
+    |> List.map (fun { Types.outcome; probability } ->
+        { Search.state = outcome; probability })
 end
 
 module Battle_search = Search.Make (Battle_model)

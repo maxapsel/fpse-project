@@ -1,6 +1,6 @@
 (library
  (name pokelab)
- (modules types catalog team battle rng ai search)
- (libraries yojson utils)
+ (modules types catalog team battle rng ai)
+ (libraries yojson utils search)
  (instrumentation
   (backend bisect_ppx_ng)))

@@ -11,7 +11,7 @@
   ai_test
   battle_core_test
   fraction_test)
- (libraries pokelab utils ounit2))
+ (libraries pokelab utils search ounit2))
 
 ; `dune test` runs every suite. BISECT_FILE sends coverage data to _bisect/
 ; (dune sandboxes tests, so they cannot write anywhere else). Coverage is only

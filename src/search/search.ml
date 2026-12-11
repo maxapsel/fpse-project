@@ -3,6 +3,7 @@ type node_budget = NodeBudget of int
 type node_count = NodeCount of int
 type value = Value of float
 type error = Invalid_limits | No_legal_action
+type 'state outcome = { state : 'state; probability : float }
 
 type 'action decision = {
   action : 'action;
@@ -19,13 +20,27 @@ module type MODEL = sig
   val key : state -> key
   val legal_actions : state -> action list
   val evaluate : state -> value
-  val outcomes : state -> action:action -> state Types.weighted_outcome list
+  val outcomes : state -> action:action -> state outcome list
+end
+
+module type S = sig
+  type state
+  type action
+
+  val best_action :
+    ?max_depth:depth ->
+    ?max_nodes:node_budget ->
+    state ->
+    (action decision, error) result
 end
 
 let default_max_depth = Depth 2
 let default_max_nodes = NodeBudget 100_000
 
 module Make (Model : MODEL) = struct
+  type state = Model.state
+  type action = Model.action
+
   let leaf state =
     let (Value value) = Model.evaluate state in
     value
@@ -50,7 +65,7 @@ module Make (Model : MODEL) = struct
   (* Chance node: the probability-weighted sum of the outcomes. *)
   and action_value state action ~depth =
     List.fold_left
-      (fun (sum, nodes) { Types.outcome; probability } ->
+      (fun (sum, nodes) { state = outcome; probability } ->
         let value, expanded = state_value outcome ~depth:(depth - 1) in
         (sum +. (probability *. value), nodes + expanded))
       (0., 0)

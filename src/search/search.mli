@@ -1,4 +1,4 @@
-(** Bounded iterative expectimax. *)
+(** Depth-limited expectimax over any game. *)
 
 type depth = Depth of int  (** The depth of the search. *)
 
@@ -20,6 +20,9 @@ val default_max_depth : depth
 
 val default_max_nodes : node_budget
 (** The node budget [best_action] uses when none is given. *)
+
+type 'state outcome = { state : 'state; probability : float }
+(** One possible result of an action and its probability. *)
 
 type 'action decision = {
   action : 'action;
@@ -43,16 +46,21 @@ module type MODEL = sig
   val evaluate : state -> value
   (** Evaluate a state and return its value. *)
 
-  val outcomes : state -> action:action -> state Types.weighted_outcome list
-  (** Return the possible outcomes of taking an action in a state. *)
+  val outcomes : state -> action:action -> state outcome list
+  (** Return the possible outcomes of taking an action in a state. Their
+      probabilities must sum to 1. *)
 end
 
-module Make (Model : MODEL) : sig
+(** A search built by {!Make}. *)
+module type S = sig
+  type state
+  type action
+
   val best_action :
     ?max_depth:depth ->
     ?max_nodes:node_budget ->
-    Model.state ->
-    (Model.action decision, error) result
+    state ->
+    (action decision, error) result
   (** Return the best action to take in a state.
 
       This is a depth-limited expectimax: the action with the highest expected
@@ -65,3 +73,6 @@ module Make (Model : MODEL) : sig
       Returns [Error Invalid_limits] if [max_depth] is below 1 and
       [Error No_legal_action] if the state has no legal actions. *)
 end
+
+module Make (Model : MODEL) :
+  S with type state = Model.state and type action = Model.action
