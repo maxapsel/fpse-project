@@ -1,0 +1,4 @@
+(tests
+ (names battle_items_test battle_status_test)
+ (libraries pokelab ounit2)
+ (deps (source_tree ../data/starter)))

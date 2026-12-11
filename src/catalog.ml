@@ -399,7 +399,7 @@ let trainer (_ : t) (_ : Types.trainer_id) : trainer option =
 
 let all_species (_ : t) : species list = failwith "unimplemented"
 let all_moves (_ : t) : move list = failwith "unimplemented"
-let all_items (_ : t) : item list = failwith "unimplemented"
+let all_items (catalog : t) : item list = List.map snd catalog.items_by_id
 let all_trainers (_ : t) : trainer list = failwith "unimplemented"
 
 let search_species (_ : t) ~name_query:(_ : string) : species list =

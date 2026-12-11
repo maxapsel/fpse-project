@@ -40,13 +40,48 @@ let choose describe choices =
   in
   read ()
 
+let pokemon_name battle pokemon = (Battle.species_of battle pokemon).species_name
+
+let describe_condition = function
+  | Battle.Healthy -> "healthy"
+  | Burned -> "burned"
+  | Frozen -> "frozen"
+  | Paralyzed -> "paralyzed"
+  | Poisoned -> "poisoned"
+  | Drowsy -> "drowsy"
+  | Asleep { remaining_turns = Sleep1 } -> "asleep (1 move attempt left)"
+  | Asleep { remaining_turns = Sleep2 } -> "asleep (2 move attempts left)"
+  | Asleep { remaining_turns = Sleep3 } -> "asleep (3 move attempts left)"
+
 let describe_pokemon battle (pokemon : Battle.combatant) =
-  let species = Battle.species_of battle pokemon in
   let HP hp = pokemon.current_hp in
   let HP max_hp = pokemon.maximum_hp in
-  Printf.sprintf "%s (%d/%d HP)" species.species_name hp max_hp
+  let status =
+    match pokemon.condition with
+    | Battle.Healthy -> ""
+    | condition -> ", " ^ describe_condition condition
+  in
+  Printf.sprintf "%s (%d/%d HP%s)" (pokemon_name battle pokemon) hp max_hp status
 
-let describe_action battle team = function
+let item_name catalog id = (Option.get (Catalog.item catalog id)).item_name
+
+let bag_slot_number = function
+  | BagSlot1 -> 1
+  | BagSlot2 -> 2
+  | BagSlot3 -> 3
+  | BagSlot4 -> 4
+  | BagSlot5 -> 5
+  | BagSlot6 -> 6
+
+let describe_item_target battle (team : Battle.team_view) = function
+  | Battle.Pokemon_target slot ->
+      pokemon_name battle (Types.team_at team.members ~slot)
+  | Move_target { pokemon_slot; move_slot } ->
+      let pokemon = Types.team_at team.members ~slot:pokemon_slot in
+      let move = Battle.catalog_move battle pokemon move_slot in
+      Printf.sprintf "%s's %s" (pokemon_name battle pokemon) move.move_name
+
+let describe_action catalog battle team = function
   | Battle.Use_move slot ->
       let pokemon = Battle.active team in
       let move = Battle.catalog_move battle pokemon slot in
@@ -55,7 +90,13 @@ let describe_action battle team = function
   | Battle.Switch_to slot ->
       "Switch to " ^ describe_pokemon battle (Types.team_at team.members ~slot)
   | Battle.Use_struggle -> "Struggle"
-  | Battle.Use_item _ -> "Use item"
+  | Battle.Use_item { bag_slot; target } ->
+      let id =
+        match Types.bag_at team.bag ~slot:bag_slot with
+        | Battle.Available id | Used id -> id
+      in
+      Printf.sprintf "Use %s (bag slot %d) on %s" (item_name catalog id)
+        (bag_slot_number bag_slot) (describe_item_target battle team target)
 
 let side_name = function Player -> "Player" | Opponent -> "Opponent"
 
@@ -63,7 +104,18 @@ let used_move_name catalog = function
   | Battle.Catalog_move id -> (Option.get (Catalog.move catalog id)).move_name
   | Battle.Struggle_move -> "Struggle"
 
-let print_event catalog = function
+let describe_pokemon_ref battle { side; slot } =
+  let team = Battle.team_for battle side in
+  let pokemon = Types.team_at team.members ~slot in
+  Printf.sprintf "%s's %s" (side_name side) (pokemon_name battle pokemon)
+
+let describe_skip = function
+  | Battle.Frozen_solid -> "is frozen solid"
+  | Fully_paralyzed -> "is fully paralyzed"
+  | Fast_asleep -> "is fast asleep"
+  | User_fainted -> "has fainted"
+
+let print_event catalog battle = function
   | Battle.Move_used { user; move } ->
       Printf.printf "%s used %s.\n" (side_name user.side)
         (used_move_name catalog move)
@@ -72,6 +124,17 @@ let print_event catalog = function
         (used_move_name catalog move)
   | Battle.Pokemon_switched { side; _ } ->
       Printf.printf "%s sent out a teammate.\n" (side_name side)
+  | Battle.Item_used { user_side; bag_slot; item; target } ->
+      let team = Battle.team_for battle user_side in
+      Printf.printf "%s used %s (bag slot %d) on %s.\n" (side_name user_side)
+        (item_name catalog item) (bag_slot_number bag_slot)
+        (describe_item_target battle team target)
+  | Battle.Condition_changed { pokemon; new_condition } ->
+      Printf.printf "%s is now %s.\n" (describe_pokemon_ref battle pokemon)
+        (describe_condition new_condition)
+  | Battle.Action_skipped { pokemon; reason } ->
+      Printf.printf "%s skipped its action because it %s.\n"
+        (describe_pokemon_ref battle pokemon) (describe_skip reason)
   | Battle.Pokemon_fainted pokemon ->
       Printf.printf "%s's Pokémon fainted.\n" (side_name pokemon.side)
   | _ -> ()
@@ -84,7 +147,7 @@ let play catalog initial_battle initial_rng =
   let rec turn battle rng =
     let view = Battle.view battle in
     let continue (resolution : Battle.resolution) next_rng =
-      List.iter (print_event catalog) resolution.events;
+      List.iter (print_event catalog resolution.resulting_battle) resolution.events;
       turn resolution.resulting_battle next_rng
     in
     match view.phase with
@@ -94,7 +157,7 @@ let play catalog initial_battle initial_rng =
           (describe_pokemon battle (Battle.active view.player_team))
           (describe_pokemon battle (Battle.active view.opponent_team));
         let player_action =
-          choose (describe_action battle view.player_team)
+          choose (describe_action catalog battle view.player_team)
             (Battle.legal_actions battle ~side:Player)
         in
         let ai = choose_opponent battle rng in

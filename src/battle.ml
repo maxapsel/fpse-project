@@ -178,11 +178,9 @@ let with_team battle side team =
 
 let active team = Types.team_at team.members ~slot:team.active_pokemon
 
-let update_active battle side update =
-  let team = team_for battle side in
-  let member = update (active team) in
+let with_member team slot member =
   let members =
-    match team.active_pokemon with
+    match slot with
     | Types.TeamSlot1 -> { team.members with member1 = member }
     | Types.TeamSlot2 -> { team.members with member2 = member }
     | Types.TeamSlot3 -> { team.members with member3 = member }
@@ -190,20 +188,25 @@ let update_active battle side update =
     | Types.TeamSlot5 -> { team.members with member5 = member }
     | Types.TeamSlot6 -> { team.members with member6 = member }
   in
-  with_team battle side { team with members }
+  { team with members }
+
+let update_active battle side update =
+  let team = team_for battle side in
+  with_team battle side
+    (with_member team team.active_pokemon (update (active team)))
 
 let fainted combatant = combatant.current_hp = Types.HP 0
 
+let team_slots =
+  Types.[ TeamSlot1; TeamSlot2; TeamSlot3; TeamSlot4; TeamSlot5; TeamSlot6 ]
+
+let move_slots = Types.[ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
+
+let bag_slots =
+  Types.[ BagSlot1; BagSlot2; BagSlot3; BagSlot4; BagSlot5; BagSlot6 ]
+
 let bench team =
-  Types.
-    [
-      TeamSlot1;
-      TeamSlot2;
-      TeamSlot3;
-      TeamSlot4;
-      TeamSlot5;
-      TeamSlot6;
-    ]
+  team_slots
   |> List.filter (fun slot ->
       slot <> team.active_pokemon
       && not (fainted (Types.team_at team.members ~slot)))
@@ -212,6 +215,117 @@ let catalog_move battle pokemon slot =
   let state = Types.move_at pokemon.moves ~slot in
   Option.get (Catalog.move battle.catalog state.move_id)
 
+let with_pp pokemon slot remaining_pp =
+  let move = { (Types.move_at pokemon.moves ~slot) with remaining_pp } in
+  let moves =
+    match slot with
+    | Types.MoveSlot1 -> { pokemon.moves with move1 = move }
+    | Types.MoveSlot2 -> { pokemon.moves with move2 = move }
+    | Types.MoveSlot3 -> { pokemon.moves with move3 = move }
+    | Types.MoveSlot4 -> { pokemon.moves with move4 = move }
+  in
+  { pokemon with moves }
+
+let ailment_of_condition = function
+  | Healthy -> None
+  | Burned -> Some Types.Burn
+  | Frozen -> Some Types.Freeze
+  | Paralyzed -> Some Types.Paralysis
+  | Poisoned -> Some Types.Poisoned
+  | Drowsy -> Some Types.Drowsiness
+  | Asleep _ -> Some Types.Sleep
+
+let hp_fraction (Types.HP hp) { Catalog.numerator; denominator } =
+  if hp <= max_int / numerator then hp * numerator / denominator
+  else
+    (* Track the quotient and remainder separately when the product overflows. *)
+    let add_remainders left right =
+      let gap = denominator - right in
+      if left >= gap then (1, left - gap) else (0, left + right)
+    in
+    let rec scale prefix =
+      if prefix = 0 then (0, 0)
+      else
+        let quotient, remainder = scale (prefix lsr 1) in
+        let carry, remainder = add_remainders remainder remainder in
+        let quotient = (2 * quotient) + carry in
+        if prefix land 1 = 0 then (quotient, remainder)
+        else
+          let carry, remainder = add_remainders remainder numerator in
+          (quotient + carry, remainder)
+    in
+    fst (scale hp)
+
+let restore_hp pokemon amount =
+  let (Types.HP current) = pokemon.current_hp in
+  let (Types.HP maximum) = pokemon.maximum_hp in
+  if current = 0 || current >= maximum || amount <= 0 then None
+  else
+    Some
+      {
+        pokemon with
+        current_hp = Types.HP (current + min amount (maximum - current));
+      }
+
+let available_item battle team bag_slot =
+  match Types.bag_at team.bag ~slot:bag_slot with
+  | Available id -> Catalog.item battle.catalog id
+  | Used _ -> None
+
+let item_update battle team item_effect target =
+  let slot =
+    match target with
+    | Pokemon_target slot | Move_target { pokemon_slot = slot; _ } -> slot
+  in
+  let pokemon = Types.team_at team.members ~slot in
+  let updated =
+    match (item_effect, target) with
+    | Catalog.Restore_hp (Types.HP amount), Pokemon_target _ ->
+        restore_hp pokemon amount
+    | Cure ailment, Pokemon_target _
+      when ailment_of_condition pokemon.condition = Some ailment ->
+        Some { pokemon with condition = Healthy }
+    | Revive { fraction_of_max_hp }, Pokemon_target _ when fainted pokemon ->
+        let hp = max 1 (hp_fraction pokemon.maximum_hp fraction_of_max_hp) in
+        Some { pokemon with current_hp = Types.HP hp }
+    | Restore_pp (Types.PP amount), Move_target { move_slot; _ } ->
+        let (Types.PP current) =
+          (Types.move_at pokemon.moves ~slot:move_slot).remaining_pp
+        in
+        let (Types.PP maximum) =
+          (catalog_move battle pokemon move_slot).max_pp
+        in
+        if current >= maximum then None
+        else
+          let pp = Types.PP (current + min amount (maximum - current)) in
+          Some (with_pp pokemon move_slot pp)
+    | _ -> None
+  in
+  Option.map (fun updated -> (slot, updated)) updated
+
+let legal_items battle team =
+  bag_slots
+  |> List.concat_map (fun bag_slot ->
+      match available_item battle team bag_slot with
+      | None -> []
+      | Some item ->
+          team_slots
+          |> List.concat_map (fun pokemon_slot ->
+              let targets =
+                match item.item_effect with
+                | Catalog.Restore_pp _ ->
+                    List.map
+                      (fun move_slot -> Move_target { pokemon_slot; move_slot })
+                      move_slots
+                | _ -> [ Pokemon_target pokemon_slot ]
+              in
+              List.filter_map
+                (fun target ->
+                  Option.map
+                    (fun _ -> Use_item { bag_slot; target })
+                    (item_update battle team item.item_effect target))
+                targets))
+
 let legal_actions battle ~side =
   match battle.state.phase with
   | Replacing _ | Finished _ -> []
@@ -219,17 +333,17 @@ let legal_actions battle ~side =
       let team = team_for battle side in
       let pokemon = active team in
       let moves =
-        Types.[ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
+        move_slots
         |> List.filter_map (fun slot ->
             let { remaining_pp = Types.PP pp; _ } =
               Types.move_at pokemon.moves ~slot
             in
-            match (catalog_move battle pokemon slot).kind with
-            | Catalog.Damaging _ when pp > 0 -> Some (Use_move slot)
-            | _ -> None)
+            if pp > 0 then Some (Use_move slot) else None)
       in
       let moves = if moves = [] then [ Use_struggle ] else moves in
-      moves @ List.map (fun slot -> Switch_to slot) (bench team)
+      moves
+      @ List.map (fun slot -> Switch_to slot) (bench team)
+      @ legal_items battle team
 
 let legal_replacements battle ~side =
   match (battle.state.phase, side) with
@@ -251,39 +365,37 @@ let pokemon_ref battle side =
 let species_of battle pokemon =
   Option.get (Catalog.species battle.catalog pokemon.species_id)
 
-type action_category = Move | Switch
+type action_category = Move | Item | Switch
 
 type order_key = {
   category : action_category;
   priority : Catalog.priority;
-  speed : Types.speed;
+  speed : Types.speed * int;
 }
 
 let order_key battle side action =
   let pokemon = active (team_for battle side) in
-  let speed = (species_of battle pokemon).stats.speed in
+  let (Types.Speed speed) = (species_of battle pokemon).stats.speed in
+  let speed, quarter_units =
+    match pokemon.condition with
+    | Paralyzed | Drowsy ->
+        (* Keep the fractional speed for ties without scaling the whole stat. *)
+        let quarters = speed mod 4 * 3 in
+        ((speed / 4 * 3) + (quarters / 4), quarters mod 4)
+    | _ -> (speed, 0)
+  in
   let category, priority =
     match action with
     | Switch_to _ -> (Switch, Catalog.Priority 0)
     | Use_struggle -> (Move, Catalog.Priority 0)
     | Use_move slot -> (Move, (catalog_move battle pokemon slot).priority)
-    | Use_item _ ->
-        failwith "unimplemented" (* TODO: handle items/status effects *)
+    | Use_item _ -> (Item, Catalog.Priority 0)
   in
-  { category; priority; speed }
+  { category; priority; speed = (Types.Speed speed, quarter_units) }
 
 let spend_pp pokemon slot =
-  let move = Types.move_at pokemon.moves ~slot in
-  let (Types.PP pp) = move.remaining_pp in
-  let move = { move with remaining_pp = Types.PP (pp - 1) } in
-  let moves =
-    match slot with
-    | Types.MoveSlot1 -> { pokemon.moves with move1 = move }
-    | Types.MoveSlot2 -> { pokemon.moves with move2 = move }
-    | Types.MoveSlot3 -> { pokemon.moves with move3 = move }
-    | Types.MoveSlot4 -> { pokemon.moves with move4 = move }
-  in
-  { pokemon with moves }
+  let (Types.PP pp) = (Types.move_at pokemon.moves ~slot).remaining_pp in
+  with_pp pokemon slot (Types.PP (pp - 1))
 
 let damage (attacker : Catalog.species) (defender : Catalog.species)
     ~damage_class ~power ~element =
@@ -322,6 +434,21 @@ let damage (attacker : Catalog.species) (defender : Catalog.species)
     in
     max 1. (floor (base *. stab *. effectiveness))
 
+let change_active_hp battle side new_hp =
+  let pokemon = pokemon_ref battle side in
+  let events = [ HP_changed { pokemon; new_hp } ] in
+  let events =
+    if new_hp = Types.HP 0 then events @ [ Pokemon_fainted pokemon ] else events
+  in
+  ( update_active battle side (fun target -> { target with current_hp = new_hp }),
+    events )
+
+let change_condition battle side new_condition =
+  let pokemon = pokemon_ref battle side in
+  ( update_active battle side (fun target ->
+        { target with condition = new_condition }),
+    [ Condition_changed { pokemon; new_condition } ] )
+
 let hit battle side ~damage_class ~power ~element =
   let target_side = other_side side in
   let attacker = active (team_for battle side) in
@@ -332,25 +459,170 @@ let hit battle side ~damage_class ~power ~element =
       (species_of battle defender)
       ~damage_class ~power ~element
   in
+  let amount =
+    if defender.condition = Drowsy then floor (amount *. 1.33) else amount
+  in
   let (Types.HP old_hp) = defender.current_hp in
-  if amount = 0. then (battle, [])
+  if amount = 0. || old_hp = 0 then (battle, [])
   else
     let new_hp =
       Types.HP
         (if amount >= float_of_int old_hp then 0
          else old_hp - int_of_float amount)
     in
-    let pokemon = pokemon_ref battle target_side in
-    let events = [ HP_changed { pokemon; new_hp } ] in
-    let events =
-      if new_hp = Types.HP 0 then events @ [ Pokemon_fainted pokemon ]
-      else events
-    in
-    ( update_active battle target_side (fun target ->
-          { target with current_hp = new_hp }),
-      events )
+    change_active_hp battle target_side new_hp
 
 let weighted probability outcome = Types.{ outcome; probability }
+
+let continue_outcomes outcomes next =
+  List.concat_map
+    (fun { Types.probability; outcome = battle, events } ->
+      next battle
+      |> List.map (fun { Types.probability = chance; outcome = battle, more } ->
+          weighted (probability *. chance) (battle, events @ more)))
+    outcomes
+
+let inflicted_conditions = function
+  | Types.Burn -> [ weighted 1. Burned ]
+  | Freeze -> [ weighted 1. Frozen ]
+  | Paralysis -> [ weighted 1. Paralyzed ]
+  | Poisoned -> [ weighted 1. Poisoned ]
+  | Drowsiness -> [ weighted 1. Drowsy ]
+  | Sleep ->
+      List.map
+        (fun remaining_turns ->
+          weighted (1. /. 3.) (Asleep { remaining_turns }))
+        Types.[ Sleep1; Sleep2; Sleep3 ]
+
+let apply_move_effect battle side move_effect =
+  let target_side = function Catalog.User -> side | Foe -> other_side side in
+  let unchanged = [ weighted 1. (battle, []) ] in
+  match move_effect with
+  | Catalog.Inflict { target; ailment; chance } ->
+      let target = target_side target in
+      let pokemon = active (team_for battle target) in
+      if fainted pokemon || pokemon.condition <> Healthy || chance = 0. then
+        unchanged
+      else
+        let inflicted =
+          inflicted_conditions ailment
+          |> List.map (fun { Types.probability; outcome } ->
+              weighted (chance *. probability)
+                (change_condition battle target outcome))
+        in
+        if chance = 1. then inflicted
+        else inflicted @ [ weighted (1. -. chance) (battle, []) ]
+  | Heal { target; fraction_of_max_hp } -> (
+      let target = target_side target in
+      let pokemon = active (team_for battle target) in
+      let amount = hp_fraction pokemon.maximum_hp fraction_of_max_hp in
+      match restore_hp pokemon amount with
+      | None -> unchanged
+      | Some healed ->
+          [ weighted 1. (change_active_hp battle target healed.current_hp) ])
+
+let attempt_move battle side perform =
+  let pokemon = active (team_for battle side) in
+  let skip reason =
+    Action_skipped { pokemon = pokemon_ref battle side; reason }
+  in
+  match pokemon.condition with
+  | Frozen ->
+      continue_outcomes
+        [ weighted 0.2 (change_condition battle side Healthy) ]
+        perform
+      @ [ weighted 0.8 (battle, [ skip Frozen_solid ]) ]
+  | Paralyzed ->
+      continue_outcomes [ weighted 0.75 (battle, []) ] perform
+      @ [ weighted 0.25 (battle, [ skip Fully_paralyzed ]) ]
+  | Asleep { remaining_turns } ->
+      let condition =
+        match remaining_turns with
+        | Types.Sleep1 -> Healthy
+        | Sleep2 -> Asleep { remaining_turns = Types.Sleep1 }
+        | Sleep3 -> Asleep { remaining_turns = Types.Sleep2 }
+      in
+      let battle, events = change_condition battle side condition in
+      [ weighted 1. (battle, skip Fast_asleep :: events) ]
+  | Healthy | Burned | Poisoned | Drowsy -> perform battle
+
+let use_move battle side slot =
+  let pokemon = active (team_for battle side) in
+  let user = pokemon_ref battle side in
+  let move = catalog_move battle pokemon slot in
+  let battle =
+    update_active battle side (fun pokemon -> spend_pp pokemon slot)
+  in
+  let used = Catalog_move move.move_id in
+  let event = Move_used { user; move = used } in
+  let probability =
+    match move.accuracy with
+    | Catalog.Always_hits -> 1.
+    | Catalog.Hit_chance { probability } -> probability
+  in
+  let misses =
+    if probability = 1. then []
+    else
+      [
+        weighted (1. -. probability)
+          (battle, [ Move_missed { user; move = used } ]);
+      ]
+  in
+  if probability = 0. then misses
+  else
+    let hit_battle, events, effects =
+      match move.kind with
+      | Catalog.Damaging { damage_class; power = Catalog.MovePower power } ->
+          let battle, events =
+            hit battle side ~damage_class ~power ~element:(Some move.element)
+          in
+          (* An immune hit produces no HP change and does not apply effects. *)
+          let effects = if events = [] then [] else move.effects in
+          (battle, events, effects)
+      | Catalog.Status_move -> (battle, [], move.effects)
+    in
+    let hits = [ weighted probability (hit_battle, event :: events) ] in
+    let hits =
+      List.fold_left
+        (fun outcomes move_effect ->
+          continue_outcomes outcomes (fun battle ->
+              apply_move_effect battle side move_effect))
+        hits effects
+    in
+    hits @ misses
+
+let use_item battle side bag_slot target =
+  let team = team_for battle side in
+  let update =
+    Option.bind (available_item battle team bag_slot) (fun item ->
+        Option.map
+          (fun (slot, updated) -> (item.Catalog.item_id, slot, updated))
+          (item_update battle team item.item_effect target))
+  in
+  match update with
+  | None -> (battle, [])
+  | Some (item, slot, updated) ->
+      let pokemon = Types.{ side; slot } in
+      let original = Types.team_at team.members ~slot in
+      let events =
+        if original.current_hp <> updated.current_hp then
+          [ HP_changed { pokemon; new_hp = updated.current_hp } ]
+        else if original.condition <> updated.condition then
+          [ Condition_changed { pokemon; new_condition = updated.condition } ]
+        else []
+      in
+      let entry = Used item in
+      let bag =
+        match bag_slot with
+        | Types.BagSlot1 -> { team.bag with item1 = entry }
+        | Types.BagSlot2 -> { team.bag with item2 = entry }
+        | Types.BagSlot3 -> { team.bag with item3 = entry }
+        | Types.BagSlot4 -> { team.bag with item4 = entry }
+        | Types.BagSlot5 -> { team.bag with item5 = entry }
+        | Types.BagSlot6 -> { team.bag with item6 = entry }
+      in
+      ( with_team battle side { (with_member team slot updated) with bag },
+        Item_used { user_side = side; bag_slot; item; target } :: events )
 
 let execute battle side action =
   let pokemon = active (team_for battle side) in
@@ -364,47 +636,19 @@ let execute battle side action =
     match action with
     | Switch_to slot -> [ weighted 1. (switch battle side slot) ]
     | Use_struggle ->
-        let battle, events =
-          hit battle side ~damage_class:Catalog.Physical ~power:50 ~element:None
-        in
-        [
-          weighted 1.
-            (battle, Move_used { user; move = Struggle_move } :: events);
-        ]
-    | Use_move slot ->
-        let move = catalog_move battle pokemon slot in
-        let battle =
-          update_active battle side (fun pokemon -> spend_pp pokemon slot)
-        in
-        let used = Catalog_move move.move_id in
-        let event = Move_used { user; move = used } in
-        let probability =
-          match move.accuracy with
-          | Catalog.Always_hits -> 1.
-          | Catalog.Hit_chance { probability } -> probability
-        in
-        let misses =
-          if probability = 1. then []
-          else
+        attempt_move battle side (fun battle ->
+            let battle, events =
+              hit battle side ~damage_class:Catalog.Physical ~power:50
+                ~element:None
+            in
             [
-              weighted (1. -. probability)
-                (battle, [ Move_missed { user; move = used } ]);
-            ]
-        in
-        if probability = 0. then misses
-        else
-          let hit_battle, events =
-            match move.kind with
-            | Catalog.Damaging { damage_class; power = Catalog.MovePower power }
-              ->
-                hit battle side ~damage_class ~power
-                  ~element:(Some move.element)
-            | Catalog.Status_move ->
-                failwith "unimplemented" (* TODO: handle status moves *)
-          in
-          weighted probability (hit_battle, event :: events) :: misses
-    | Use_item _ ->
-        failwith "unimplemented" (* TODO: handle items/status effects *)
+              weighted 1.
+                (battle, Move_used { user; move = Struggle_move } :: events);
+            ])
+    | Use_move slot ->
+        attempt_move battle side (fun battle -> use_move battle side slot)
+    | Use_item { bag_slot; target } ->
+        [ weighted 1. (use_item battle side bag_slot target) ]
 
 let replacement_phase battle =
   let needs side = fainted (active (team_for battle side)) in
@@ -414,7 +658,23 @@ let replacement_phase battle =
   | false, true -> Replacing Opponent_replacement
   | false, false -> Choosing_actions
 
+let residual_damage battle side =
+  let pokemon = active (team_for battle side) in
+  let (Types.HP current) = pokemon.current_hp in
+  let (Types.HP maximum) = pokemon.maximum_hp in
+  let tick divisor =
+    let hp = Types.HP (max 0 (current - max 1 (maximum / divisor))) in
+    change_active_hp battle side hp
+  in
+  match pokemon.condition with
+  | Burned when current > 0 -> tick 16
+  | Poisoned when current > 0 -> tick 8
+  | _ -> (battle, [])
+
 let finish_round battle events =
+  let battle, player_residual = residual_damage battle Types.Player in
+  let battle, opponent_residual = residual_damage battle Types.Opponent in
+  let events = events @ player_residual @ opponent_residual in
   let defeated side =
     let team = team_for battle side in
     fainted (active team) && bench team = []

@@ -141,6 +141,9 @@ val with_team : t -> Types.side -> team_view -> t
 val active : team_view -> combatant
 (** Return the active Pokémon for the given team view. *)
 
+val with_member : team_view -> Types.team_slot -> combatant -> team_view
+(** Replace the Pokémon in the given team slot. *)
+
 val update_active : t -> Types.side -> (combatant -> combatant) -> t
 (** Return a new battle state with the active Pokémon for the given side updated
     by the provided function. *)
@@ -153,6 +156,34 @@ val bench : team_view -> Types.team_slot list
 
 val catalog_move : t -> combatant -> Types.move_slot -> Catalog.move
 (** Look up the catalog move for the given combatant and move slot. *)
+
+val with_pp : combatant -> Types.move_slot -> Types.pp -> combatant
+(** Set the remaining PP in the given move slot. *)
+
+val ailment_of_condition : condition -> Types.ailment option
+(** Return the ailment associated with the condition, if any. *)
+
+val hp_fraction : Types.hp -> Catalog.hp_fraction -> int
+(** Multiply a nonnegative HP value by a valid HP fraction and round down. *)
+
+val restore_hp : combatant -> int -> combatant option
+(** Restore HP up to the maximum. Return [None] if the Pokémon is fainted or
+    its HP would stay the same. *)
+
+val available_item : t -> team_view -> Types.bag_slot -> Catalog.item option
+(** Look up the item in the given bag slot if it is available. *)
+
+val item_update :
+  t ->
+  team_view ->
+  Catalog.item_effect ->
+  item_target ->
+  (Types.team_slot * combatant) option
+(** Return the affected slot and updated Pokémon if the item would have an
+    effect. *)
+
+val legal_items : t -> team_view -> action list
+(** List the available item actions with applicable targets on the team. *)
 
 val legal_actions : t -> side:Types.side -> action list
 (** Return legal actions in stable order, or [] when that side owes no such
@@ -172,17 +203,18 @@ val pokemon_ref : t -> Types.side -> Types.pokemon_ref
 val species_of : t -> combatant -> Catalog.species
 (** Look up the catalog species for the given combatant. *)
 
-type action_category = Move | Switch
+type action_category = Move | Item | Switch
 
 type order_key = {
   category : action_category;
   priority : Catalog.priority;
-  speed : Types.speed;
+  speed : Types.speed * int;
+      (** Whole effective speed and the number of remaining quarters (0 to 3). *)
 }
 
 val order_key : t -> Types.side -> action -> order_key
-(** Return the order key for the given side and action, which determines the
-    order in which actions are resolved. *)
+(** Return the key used to order actions by category, move priority, and exact
+    effective speed. *)
 
 val spend_pp : combatant -> Types.move_slot -> combatant
 (** Return new combatant with the PP of the given move slot decremented by 1. *)
@@ -194,6 +226,12 @@ val damage :
   power:int ->
   element:Types.element option ->
   float
+
+val change_active_hp : t -> Types.side -> Types.hp -> t * event list
+(** Set the active Pokémon's HP and emit a fainting event if the new HP is zero. *)
+
+val change_condition : t -> Types.side -> condition -> t * event list
+(** Set the active Pokémon's condition and return its condition change event. *)
 
 val hit :
   t ->
@@ -207,12 +245,47 @@ val hit :
 val weighted : float -> 'a -> 'a Types.weighted_outcome
 (* Create a weighted outcome from a probability and a value. *)
 
+val continue_outcomes :
+  ('state * 'event list) Types.weighted_outcome list ->
+  ('state -> ('next * 'event list) Types.weighted_outcome list) ->
+  ('next * 'event list) Types.weighted_outcome list
+(** Chain weighted outcomes, multiplying probabilities and appending events in
+    order. *)
+
+val inflicted_conditions : Types.ailment -> condition Types.weighted_outcome list
+(** Return the possible conditions for an ailment, including sleep durations. *)
+
+val apply_move_effect :
+  t ->
+  Types.side ->
+  Catalog.move_effect ->
+  (t * event list) Types.weighted_outcome list
+(** Resolve one move effect after a hit. *)
+
+val attempt_move :
+  t ->
+  Types.side ->
+  (t -> (t * event list) Types.weighted_outcome list) ->
+  (t * event list) Types.weighted_outcome list
+(** Apply condition checks before calling the supplied move executor. *)
+
+val use_move :
+  t -> Types.side -> Types.move_slot -> (t * event list) Types.weighted_outcome list
+(** Execute a catalog move with remaining PP after condition checks. *)
+
+val use_item : t -> Types.side -> Types.bag_slot -> item_target -> t * event list
+(** Apply and consume an available item. Return the original battle and no
+    events if the item is unavailable or has no applicable effect. *)
+
 val execute :
   t -> Types.side -> action -> (t * event list) Types.weighted_outcome list
 (* Execute an action and return a list of possible outcomes. *)
 
 val replacement_phase : t -> phase
 (* Return the replacement phase for the given battle state. *)
+
+val residual_damage : t -> Types.side -> t * event list
+(** Apply end-of-round burn or poison damage to the active Pokémon if it has HP. *)
 
 val finish_round : t -> event list -> resolution
 (* Finish the current round of the battle. *)
