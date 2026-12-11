@@ -1,1 +1,15 @@
-_build/*
+# Build output
+_build/
+*.install
+
+# Coverage output
+_coverage/
+_bisect/
+*.coverage
+
+# Local opam switch
+_opam/
+
+# Editor and OS files
+.merlin
+.DS_Store

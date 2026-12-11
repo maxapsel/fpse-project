@@ -1,4 +1,25 @@
-(tests
+; Each test file is its own OUnit2 executable.
+
+(executables
  (names battle_items_test battle_status_test)
- (libraries pokelab ounit2)
- (deps (source_tree ../data/starter)))
+ (libraries pokelab ounit2))
+
+; `dune test` runs every suite. BISECT_FILE sends coverage data to _bisect/
+; (dune sandboxes tests, so they cannot write anywhere else). Coverage is only
+; recorded with `dune test --instrument-with bisect_ppx_ng`.
+
+(rule
+ (target
+  (dir _bisect))
+ (alias runtest)
+ (deps
+  (source_tree ../data/starter))
+ (action
+  (setenv
+   BISECT_FILE
+   _bisect/bisect
+   (progn
+    (run mkdir -p _bisect)
+    (run touch _bisect/dummy)
+    (run %{exe:battle_items_test.exe})
+    (run %{exe:battle_status_test.exe})))))
