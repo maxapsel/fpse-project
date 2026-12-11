@@ -33,7 +33,7 @@ Running this test with `dune exec demo/dream/main.exe` yields:
 - [Explicit random state for tests and loading game state](./src/rng.mli)
 - [Validated starting teams](./src/team.mli)
 - [Battle state and rules](./src/battle.mli)
-- [Reusable expectimax library for opponent move optimization](./src/search.mli)
+- [Reusable expectimax library for opponent move optimization](./src/search/search.mli)
 - [Difficulty policies and battle search adapter](./src/ai.mli)
 - [Team and item selection recommendations](./src/optimizer.mli)
 - [Game set-up flow](./src/setup.mli)
