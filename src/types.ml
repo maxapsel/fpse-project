@@ -1,4 +1,3 @@
-
 type side = Player | Opponent
 type difficulty = Easy | Medium | Hard
 type round_number = RoundNumber of int
@@ -18,25 +17,11 @@ type element =
   | Bug
   | Rock
   | Ghost
-  | Dragon 
+  | Dragon
 
-type elemental_typing =
-  | Mono of element
-  | Dual of element * element
-
-type ailment =
-  | Burn
-  | Freeze
-  | Paralysis
-  | Poisoned
-  | Sleep
-  | Drowsiness 
-
-type sleep_turns =
-  | Sleep1
-  | Sleep2
-  | Sleep3
-
+type elemental_typing = Mono of element | Dual of element * element
+type ailment = Burn | Freeze | Paralysis | Poisoned | Sleep | Drowsiness
+type sleep_turns = Sleep1 | Sleep2 | Sleep3
 type species_id = SpeciesID of int
 type move_id = MoveID of string
 type item_id = ItemID of string
@@ -56,13 +41,9 @@ type bag_slot =
   | BagSlot3
   | BagSlot4
   | BagSlot5
-  | BagSlot6 
+  | BagSlot6
 
-type move_slot =
-  | MoveSlot1
-  | MoveSlot2
-  | MoveSlot3
-  | MoveSlot4 
+type move_slot = MoveSlot1 | MoveSlot2 | MoveSlot3 | MoveSlot4
 
 type 'a team_slots = {
   member1 : 'a;
@@ -110,16 +91,12 @@ let move_at (moves : 'a move_slots) ~(slot : move_slot) : 'a =
   | MoveSlot4 -> moves.move4
 
 type pokemon_ref = { side : side; slot : team_slot }
-
-type hp = HP of int 
-type pp = PP of int  
+type hp = HP of int
+type pp = PP of int
 type attack = Attack of int
 type defense = Defense of int
 type sp_attack = SpAttack of int
-
-type sp_defense =
-  | SpDefense of int
-
+type sp_defense = SpDefense of int
 type speed = Speed of int
 
 type stats = {

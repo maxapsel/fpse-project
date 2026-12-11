@@ -12,7 +12,7 @@ type condition =
       (** A Pokémon's current condition. *)
 
 type move_state = { move_id : Types.move_id; remaining_pp : Types.pp }
-(** A Pokémon;'s current move state. *)
+(** A move in a Pokémon's move set and the PP it has left. *)
 
 type combatant = {
   species_id : Types.species_id;
@@ -167,8 +167,8 @@ val hp_fraction : Types.hp -> Catalog.hp_fraction -> int
 (** Multiply a nonnegative HP value by a valid HP fraction and round down. *)
 
 val restore_hp : combatant -> int -> combatant option
-(** Restore HP up to the maximum. Return [None] if the Pokémon is fainted or
-    its HP would stay the same. *)
+(** Restore HP up to the maximum. Return [None] if the Pokémon is fainted or its
+    HP would stay the same. *)
 
 val available_item : t -> team_view -> Types.bag_slot -> Catalog.item option
 (** Look up the item in the given bag slot if it is available. *)
@@ -209,7 +209,8 @@ type order_key = {
   category : action_category;
   priority : Catalog.priority;
   speed : Types.speed * int;
-      (** Whole effective speed and the number of remaining quarters (0 to 3). *)
+      (** Whole effective speed and the number of remaining quarters (0 to 3).
+      *)
 }
 
 val order_key : t -> Types.side -> action -> order_key
@@ -226,9 +227,16 @@ val damage :
   power:int ->
   element:Types.element option ->
   float
+(** Damage an attacker's move does to a defender:
+    [floor (22 * power * attack / defense / 50) + 2], times 1.5 for a move that
+    shares the attacker's type and times the type effectiveness, rounded down
+    and at least 1. Uses the physical or special stats by [damage_class].
+    Returns [0.] against an immune type. [element = None] is a typeless move
+    (Struggle): no type bonus and neutral effectiveness. *)
 
 val change_active_hp : t -> Types.side -> Types.hp -> t * event list
-(** Set the active Pokémon's HP and emit a fainting event if the new HP is zero. *)
+(** Set the active Pokémon's HP and emit a fainting event if the new HP is zero.
+*)
 
 val change_condition : t -> Types.side -> condition -> t * event list
 (** Set the active Pokémon's condition and return its condition change event. *)
@@ -243,7 +251,7 @@ val hit :
 (** Apply damage to the active Pokémon on the given side. *)
 
 val weighted : float -> 'a -> 'a Types.weighted_outcome
-(* Create a weighted outcome from a probability and a value. *)
+(** Create a weighted outcome from a probability and a value. *)
 
 val continue_outcomes :
   ('state * 'event list) Types.weighted_outcome list ->
@@ -252,7 +260,8 @@ val continue_outcomes :
 (** Chain weighted outcomes, multiplying probabilities and appending events in
     order. *)
 
-val inflicted_conditions : Types.ailment -> condition Types.weighted_outcome list
+val inflicted_conditions :
+  Types.ailment -> condition Types.weighted_outcome list
 (** Return the possible conditions for an ailment, including sleep durations. *)
 
 val apply_move_effect :
@@ -270,25 +279,35 @@ val attempt_move :
 (** Apply condition checks before calling the supplied move executor. *)
 
 val use_move :
-  t -> Types.side -> Types.move_slot -> (t * event list) Types.weighted_outcome list
+  t ->
+  Types.side ->
+  Types.move_slot ->
+  (t * event list) Types.weighted_outcome list
 (** Execute a catalog move with remaining PP after condition checks. *)
 
-val use_item : t -> Types.side -> Types.bag_slot -> item_target -> t * event list
+val use_item :
+  t -> Types.side -> Types.bag_slot -> item_target -> t * event list
 (** Apply and consume an available item. Return the original battle and no
     events if the item is unavailable or has no applicable effect. *)
 
 val execute :
   t -> Types.side -> action -> (t * event list) Types.weighted_outcome list
-(* Execute an action and return a list of possible outcomes. *)
+(** Execute one side's action and return its possible outcomes. A fainted user
+    skips its action. *)
 
 val replacement_phase : t -> phase
-(* Return the replacement phase for the given battle state. *)
+(** Return the phase after a faint: which sides owe a replacement, or
+    [Choosing_actions] if neither does. *)
 
 val residual_damage : t -> Types.side -> t * event list
-(** Apply end-of-round burn or poison damage to the active Pokémon if it has HP. *)
+(** Apply end-of-round burn or poison damage to the active Pokémon if it has HP.
+*)
 
 val finish_round : t -> event list -> resolution
-(* Finish the current round of the battle. *)
+(** Finish a round: apply burn and poison damage, then end the battle (a win, a
+    draw when both teams are out, or a draw at round 200), ask for replacements,
+    or start the next round. The round number only advances when the battle goes
+    on. *)
 
 val round_outcomes :
   t ->

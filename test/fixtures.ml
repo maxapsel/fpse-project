@@ -59,9 +59,7 @@ let starter_copy ~replacing =
     csv_names;
   directory
 
-let get_ok message = function
-  | Ok value -> value
-  | Error _ -> failwith message
+let get_ok message = function Ok value -> value | Error _ -> failwith message
 
 let catalog =
   get_ok "Could not load the starter catalog"
@@ -95,16 +93,18 @@ let default_bag =
 (* A team led by [lead]; the other five slots hold the remaining starter
    species in a fixed order. *)
 let team ?(catalog = catalog) ?(bag = default_bag) lead =
-  let others =
-    [ 3; 6; 9; 25; 54; 59; 94; 143 ] |> List.filter (( <> ) lead)
-  in
+  let others = [ 3; 6; 9; 25; 54; 59; 94; 143 ] |> List.filter (( <> ) lead) in
   let pick index = List.nth others index in
   get_ok "Could not create a test team"
     (Team.create catalog
-       { roster = roster lead (pick 0) (pick 1) (pick 2) (pick 3) (pick 4); bag })
+       {
+         roster = roster lead (pick 0) (pick 1) (pick 2) (pick 3) (pick 4);
+         bag;
+       })
 
 let battle ?(catalog = catalog) player_lead opponent_lead =
-  Battle.create catalog ~player:(team ~catalog player_lead)
+  Battle.create catalog
+    ~player:(team ~catalog player_lead)
     ~opponent:(team ~catalog opponent_lead)
 
 let active_on battle side = Battle.active (Battle.team_for battle side)
@@ -138,9 +138,7 @@ let faint_all battle side =
   Battle.with_team battle side { team with members }
 
 let total_probability outcomes =
-  List.fold_left
-    (fun sum { probability; _ } -> sum +. probability)
-    0. outcomes
+  List.fold_left (fun sum { probability; _ } -> sum +. probability) 0. outcomes
 
 let close ?(epsilon = 1e-9) a b = Float.abs (a -. b) < epsilon
 

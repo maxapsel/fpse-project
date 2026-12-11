@@ -37,7 +37,7 @@ type ailment =
 type sleep_turns =
   | Sleep1
   | Sleep2
-  | Sleep3  (** The number of turns a Pokémon has been asleep. *)
+  | Sleep3  (** The number of turns a sleeping Pokémon has left to sleep. *)
 
 type species_id = SpeciesID of int
 type move_id = MoveID of string

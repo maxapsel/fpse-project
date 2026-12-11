@@ -10,11 +10,13 @@ type selection = {
 type error =
   | Unknown_species of { slot : Types.team_slot; id : Types.species_id }
   | Repeated_species of {
-      id : Types.species_id; first_slot : Types.team_slot; repeated_slot : Types.team_slot;
+      id : Types.species_id;
+      first_slot : Types.team_slot;
+      repeated_slot : Types.team_slot;
     }
   | Unknown_item of { slot : Types.bag_slot; id : Types.item_id }
   | Unknown_trainer of Types.trainer_id
-(** A list of possible errors that can occur when creating a team. *)
+      (** A list of possible errors that can occur when creating a team. *)
 
 val create : Catalog.t -> selection -> (t, error) result
 (** Create a new team from a selection. *)
@@ -31,8 +33,9 @@ val member : t -> slot:Types.team_slot -> Types.species_id
 val item : t -> slot:Types.bag_slot -> Types.item_id
 (** Get the item ID of an item at a given slot. *)
 
-type fingerprint = TeamFingerprint of string
-(** A stable identity for a team based on its roster and bag. *)
+type fingerprint =
+  | TeamFingerprint of string
+      (** A stable identity for a team based on its roster and bag. *)
 
 val fingerprint : t -> fingerprint
 (** Stable identity of the ordered roster and bag for comparing team choices. *)

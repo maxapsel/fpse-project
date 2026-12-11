@@ -6,7 +6,8 @@ let rng = Rng.of_seed (Seed 42)
 let sampled outcomes = Rng.sample rng outcomes
 
 let sampled_value rng outcomes =
-  Option.map (fun { Rng.sampled_value; _ } -> sampled_value)
+  Option.map
+    (fun { Rng.sampled_value; _ } -> sampled_value)
     (Rng.sample rng outcomes)
 
 let printer = Fixtures.string_of_option Fun.id
@@ -28,7 +29,8 @@ let invalid_tests =
     invalid_cases
 
 let test_single_outcome _ =
-  assert_equal ~printer (Some "only") (sampled_value rng [ weighted 0.3 "only" ])
+  assert_equal ~printer (Some "only")
+    (sampled_value rng [ weighted 0.3 "only" ])
 
 (* Draw [count] values, passing each draw's next_rng to the next one. *)
 let draws ~seed ~count outcomes =
@@ -43,7 +45,9 @@ let draws ~seed ~count outcomes =
   go (Rng.of_seed (Seed seed)) count []
 
 let test_zero_weight_never_drawn _ =
-  let outcomes = [ weighted 0. "never"; weighted 1. "always"; weighted 0. "no" ] in
+  let outcomes =
+    [ weighted 0. "never"; weighted 1. "always"; weighted 0. "no" ]
+  in
   List.iter
     (fun seed ->
       List.iter

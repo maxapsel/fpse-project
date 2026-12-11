@@ -5,6 +5,7 @@ open Fixtures
 
 let limits = Search.{ max_depth = Depth 1; max_nodes = NodeBudget 1000 }
 let rng = Rng.of_seed (Seed 1)
+
 let value battle =
   let (Search.Value value) = Ai.evaluate battle in
   value
@@ -27,7 +28,9 @@ let needs_replacement side =
 let finished ~player_defeated ~opponent_defeated =
   let battle = battle 25 9 in
   let battle = if player_defeated then faint_all battle Player else battle in
-  let battle = if opponent_defeated then faint_all battle Opponent else battle in
+  let battle =
+    if opponent_defeated then faint_all battle Opponent else battle
+  in
   (Battle.finish_round battle []).resulting_battle
 
 (* Evaluation *)
@@ -102,9 +105,12 @@ let no_action_tests =
   List.map
     (fun difficulty ->
       let name =
-        match difficulty with Easy -> "easy" | Medium -> "medium" | Hard -> "hard"
+        match difficulty with
+        | Easy -> "easy"
+        | Medium -> "medium"
+        | Hard -> "hard"
       in
-      (name ^ " owes nothing") >:: fun _ ->
+      name ^ " owes nothing" >:: fun _ ->
       let finished = finished ~player_defeated:true ~opponent_defeated:false in
       assert_equal ~printer:string_of_choice No_action_required
         (choose difficulty finished).choice;
@@ -119,8 +125,7 @@ let no_action_tests =
    first move that knocks it out) beats switching or the status move. *)
 let test_medium_finishing_blow _ =
   let battle = set_hp 1 (battle 9 25) Player in
-  assert_equal ~printer:string_of_choice
-    (Chosen_action (Use_move MoveSlot1))
+  assert_equal ~printer:string_of_choice (Chosen_action (Use_move MoveSlot1))
     (choose Medium battle).choice
 
 (* Medium is not a fixed rule: against a full-HP Blastoise it may switch, but
@@ -129,9 +134,11 @@ let test_medium_legal _ =
   let battle = battle 9 25 in
   match (choose Medium battle).choice with
   | Chosen_action action ->
-      assert_bool (string_of_action action ^ " is legal")
+      assert_bool
+        (string_of_action action ^ " is legal")
         (List.mem action (Battle.legal_actions battle ~side:Opponent))
-  | choice -> assert_failure ("expected an action, got " ^ string_of_choice choice)
+  | choice ->
+      assert_failure ("expected an action, got " ^ string_of_choice choice)
 
 let test_medium_keeps_rng _ =
   let selection = choose Medium (battle 9 25) in

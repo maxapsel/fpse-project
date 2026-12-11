@@ -762,8 +762,13 @@ let replace battle ~side ~replacement_slot =
       else
         let battle, events = switch battle side replacement_slot in
         let phase = replacement_phase battle in
-        Ok { resulting_battle = { battle with state = { battle.state with phase } }; events }
-  
+        Ok
+          {
+            resulting_battle =
+              { battle with state = { battle.state with phase } };
+            events;
+          }
+
 let to_json (_ : t) : Yojson.Safe.t = failwith "unimplemented"
 
 let of_json (_ : Catalog.t) (_ : Yojson.Safe.t) : t option =

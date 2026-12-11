@@ -1,28 +1,43 @@
 open Pokelab
 open Types
 
-let get message = function
-  | Ok value -> value
-  | Error _ -> failwith message
+let get message = function Ok value -> value | Error _ -> failwith message
 
 let load_catalog () =
   let csv name = Catalog.CsvPath (Filename.concat "data/starter" name) in
   Catalog.load_csv
-    { species_csv = csv "species.csv";
+    {
+      species_csv = csv "species.csv";
       moves_csv = csv "moves.csv";
       species_moves_csv = csv "species_moves.csv";
       items_csv = csv "items.csv";
-      trainers_csv = csv "trainers.csv" }
+      trainers_csv = csv "trainers.csv";
+    }
   |> get "Could not load the starter catalog. Run from the repository root."
 
 let make_team catalog (a, b, c, d, e, f) =
   let potion = ItemID "potion" in
   Team.create catalog
-    { roster = { member1 = SpeciesID a; member2 = SpeciesID b;
-                 member3 = SpeciesID c; member4 = SpeciesID d;
-                 member5 = SpeciesID e; member6 = SpeciesID f };
-      bag = { item1 = potion; item2 = potion; item3 = potion;
-              item4 = potion; item5 = potion; item6 = potion } }
+    {
+      roster =
+        {
+          member1 = SpeciesID a;
+          member2 = SpeciesID b;
+          member3 = SpeciesID c;
+          member4 = SpeciesID d;
+          member5 = SpeciesID e;
+          member6 = SpeciesID f;
+        };
+      bag =
+        {
+          item1 = potion;
+          item2 = potion;
+          item3 = potion;
+          item4 = potion;
+          item5 = potion;
+          item6 = potion;
+        };
+    }
   |> get "Invalid starter team"
 
 let choose describe choices =
@@ -32,15 +47,15 @@ let choose describe choices =
   let rec read () =
     Printf.printf "> %!";
     match int_of_string_opt (String.trim (read_line ())) with
-    | Some n when n > 0 && n <= List.length choices ->
-        List.nth choices (n - 1)
+    | Some n when n > 0 && n <= List.length choices -> List.nth choices (n - 1)
     | _ ->
         print_endline "Enter a number from the menu.";
         read ()
   in
   read ()
 
-let pokemon_name battle pokemon = (Battle.species_of battle pokemon).species_name
+let pokemon_name battle pokemon =
+  (Battle.species_of battle pokemon).species_name
 
 let describe_condition = function
   | Battle.Healthy -> "healthy"
@@ -54,14 +69,16 @@ let describe_condition = function
   | Asleep { remaining_turns = Sleep3 } -> "asleep (3 move attempts left)"
 
 let describe_pokemon battle (pokemon : Battle.combatant) =
-  let HP hp = pokemon.current_hp in
-  let HP max_hp = pokemon.maximum_hp in
+  let (HP hp) = pokemon.current_hp in
+  let (HP max_hp) = pokemon.maximum_hp in
   let status =
     match pokemon.condition with
     | Battle.Healthy -> ""
     | condition -> ", " ^ describe_condition condition
   in
-  Printf.sprintf "%s (%d/%d HP%s)" (pokemon_name battle pokemon) hp max_hp status
+  Printf.sprintf "%s (%d/%d HP%s)"
+    (pokemon_name battle pokemon)
+    hp max_hp status
 
 let item_name catalog id = (Option.get (Catalog.item catalog id)).item_name
 
@@ -85,7 +102,7 @@ let describe_action catalog battle team = function
   | Battle.Use_move slot ->
       let pokemon = Battle.active team in
       let move = Battle.catalog_move battle pokemon slot in
-      let PP pp = (Types.move_at pokemon.moves ~slot).remaining_pp in
+      let (PP pp) = (Types.move_at pokemon.moves ~slot).remaining_pp in
       Printf.sprintf "%s (%d PP)" move.move_name pp
   | Battle.Switch_to slot ->
       "Switch to " ^ describe_pokemon battle (Types.team_at team.members ~slot)
@@ -96,7 +113,8 @@ let describe_action catalog battle team = function
         | Battle.Available id | Used id -> id
       in
       Printf.sprintf "Use %s (bag slot %d) on %s" (item_name catalog id)
-        (bag_slot_number bag_slot) (describe_item_target battle team target)
+        (bag_slot_number bag_slot)
+        (describe_item_target battle team target)
 
 let side_name = function Player -> "Player" | Opponent -> "Opponent"
 
@@ -130,34 +148,41 @@ let print_event catalog battle = function
         (item_name catalog item) (bag_slot_number bag_slot)
         (describe_item_target battle team target)
   | Battle.Condition_changed { pokemon; new_condition } ->
-      Printf.printf "%s is now %s.\n" (describe_pokemon_ref battle pokemon)
+      Printf.printf "%s is now %s.\n"
+        (describe_pokemon_ref battle pokemon)
         (describe_condition new_condition)
   | Battle.Action_skipped { pokemon; reason } ->
       Printf.printf "%s skipped its action because it %s.\n"
-        (describe_pokemon_ref battle pokemon) (describe_skip reason)
+        (describe_pokemon_ref battle pokemon)
+        (describe_skip reason)
   | Battle.Pokemon_fainted pokemon ->
       Printf.printf "%s's Pokémon fainted.\n" (side_name pokemon.side)
   | _ -> ()
 
 let choose_opponent battle rng =
-  let limits : Search.limits = { max_depth = Depth 0; max_nodes = NodeBudget 0 } in
+  let limits : Search.limits =
+    { max_depth = Depth 0; max_nodes = NodeBudget 0 }
+  in
   Ai.choose ~difficulty:Easy ~limits ~rng battle |> get "Easy AI failed"
 
 let play catalog initial_battle initial_rng =
   let rec turn battle rng =
     let view = Battle.view battle in
     let continue (resolution : Battle.resolution) next_rng =
-      List.iter (print_event catalog resolution.resulting_battle) resolution.events;
+      List.iter
+        (print_event catalog resolution.resulting_battle)
+        resolution.events;
       turn resolution.resulting_battle next_rng
     in
     match view.phase with
     | Battle.Choosing_actions ->
-        let RoundNumber round = view.round_number in
+        let (RoundNumber round) = view.round_number in
         Printf.printf "\nRound %d\nPlayer: %s\nOpponent: %s\n" round
           (describe_pokemon battle (Battle.active view.player_team))
           (describe_pokemon battle (Battle.active view.opponent_team));
         let player_action =
-          choose (describe_action catalog battle view.player_team)
+          choose
+            (describe_action catalog battle view.player_team)
             (Battle.legal_actions battle ~side:Player)
         in
         let ai = choose_opponent battle rng in
@@ -177,7 +202,8 @@ let play catalog initial_battle initial_rng =
         let replacement_slot =
           choose
             (fun slot ->
-              describe_pokemon battle (Types.team_at view.player_team.members ~slot))
+              describe_pokemon battle
+                (Types.team_at view.player_team.members ~slot))
             (Battle.legal_replacements battle ~side:Player)
         in
         let resolution =
@@ -199,8 +225,7 @@ let play catalog initial_battle initial_rng =
         continue resolution ai.next_rng
     | Battle.Finished (Winner side) ->
         Printf.printf "\n%s wins.\n" (side_name side)
-    | Battle.Finished (Draw _) ->
-        print_endline "\nDraw."
+    | Battle.Finished (Draw _) -> print_endline "\nDraw."
   in
   turn initial_battle initial_rng
 
@@ -211,4 +236,5 @@ let () =
   let battle = Battle.create catalog ~player ~opponent in
   let seed = Random.State.bits (Random.State.make_self_init ()) in
   let rng = Rng.of_seed (Rng.Seed seed) in
-  try play catalog battle rng with End_of_file -> print_endline "\nInput closed."
+  try play catalog battle rng
+  with End_of_file -> print_endline "\nInput closed."

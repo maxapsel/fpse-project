@@ -70,7 +70,8 @@ let item_cases =
     ("potion", Catalog.Restore_hp (HP 20));
     ("super-potion", Restore_hp (HP 50));
     ("ether", Restore_pp (PP 10));
-    ("revive", Revive { fraction_of_max_hp = { numerator = 1; denominator = 2 } });
+    ( "revive",
+      Revive { fraction_of_max_hp = { numerator = 1; denominator = 2 } } );
     ("antidote", Cure Poisoned);
     ("awakening", Cure Sleep);
     ("burn-heal", Cure Burn);
@@ -184,16 +185,28 @@ let error_cases =
       ],
       row "species" 3 "-" "duplicate entry" );
     ( "accuracy above one",
-      [ ("moves", moves_header ^ "tackle,Tackle,normal,physical,40,1.5,35,0,,,,\n") ],
+      [
+        ( "moves",
+          moves_header ^ "tackle,Tackle,normal,physical,40,1.5,35,0,,,,\n" );
+      ],
       row "moves" 2 "accuracy" "expected a probability between 0 and 1" );
     ( "unknown move kind",
       [ ("moves", moves_header ^ "tackle,Tackle,normal,magic,40,1,35,0,,,,\n") ],
       row "moves" 2 "kind" "unknown move kind or power" );
     ( "invalid move effect",
-      [ ("moves", moves_header ^ "tackle,Tackle,normal,physical,40,1,35,0,heal,foe,,\n") ],
+      [
+        ( "moves",
+          moves_header ^ "tackle,Tackle,normal,physical,40,1,35,0,heal,foe,,\n"
+        );
+      ],
       row "moves" 2 "effect" "invalid move effect" );
     ( "unknown ailment",
-      [ ("moves", moves_header ^ "tackle,Tackle,normal,physical,40,1,35,0,inflict,foe,confusion,1\n") ],
+      [
+        ( "moves",
+          moves_header
+          ^ "tackle,Tackle,normal,physical,40,1,35,0,inflict,foe,confusion,1\n"
+        );
+      ],
       row "moves" 2 "ailment" "unknown ailment" );
     ( "invalid item effect",
       [ ("items", items_header ^ "potion,Potion,teleport,20,,,\n") ],
@@ -230,9 +243,7 @@ let error_tests =
       match Catalog.load_csv (files_in directory) with
       | Ok _ -> assert_failure "the catalog should not load"
       | Error errors ->
-          assert_equal
-            ~printer:(string_of_list Fun.id)
-            [ expected ]
+          assert_equal ~printer:(string_of_list Fun.id) [ expected ]
             (List.map string_of_error errors))
     error_cases
 

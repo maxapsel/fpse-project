@@ -31,14 +31,20 @@ struct
 
   let outcomes state ~action =
     let after points =
-      { state with score = state.score +. points; turns_left = state.turns_left - 1 }
+      {
+        state with
+        score = state.score +. points;
+        turns_left = state.turns_left - 1;
+      }
     in
     match action with
     | Safe | Also_safe -> [ { Types.outcome = after 1.; probability = 1. } ]
     | Idle -> [ { outcome = after 0.; probability = 1. } ]
     | Gamble ->
-        [ { outcome = after 3.; probability = 0.5 };
-          { outcome = after 0.; probability = 0.5 } ]
+        [
+          { outcome = after 3.; probability = 0.5 };
+          { outcome = after 0.; probability = 0.5 };
+        ]
 end
 
 module Dice_search = Search.Make (Dice)
@@ -49,11 +55,16 @@ let string_of_action = function
   | Gamble -> "Gamble"
   | Idle -> "Idle"
 
-let start ?(ties_only = false) turns_left = { score = 0.; turns_left; ties_only }
-let limits depth = Search.{ max_depth = Depth depth; max_nodes = NodeBudget 1000 }
+let start ?(ties_only = false) turns_left =
+  { score = 0.; turns_left; ties_only }
+
+let limits depth =
+  Search.{ max_depth = Depth depth; max_nodes = NodeBudget 1000 }
 
 let decide ?ties_only ~turns ~depth () =
-  match Dice_search.best_action ~limits:(limits depth) (start ?ties_only turns) with
+  match
+    Dice_search.best_action ~limits:(limits depth) (start ?ties_only turns)
+  with
   | Ok decision -> decision
   | Error _ -> assert_failure "expected a decision"
 

@@ -1,18 +1,9 @@
 type depth = Depth of int
-
-type node_budget =
-  | NodeBudget of int
-
-type node_count =
-  | NodeCount of int
-
+type node_budget = NodeBudget of int
+type node_count = NodeCount of int
 type value = Value of float
-
 type limits = { max_depth : depth; max_nodes : node_budget }
-
-type error =
-  | Invalid_limits
-  | No_legal_action
+type error = Invalid_limits | No_legal_action
 
 type 'action decision = {
   action : 'action;
@@ -27,20 +18,14 @@ module type MODEL = sig
   type key
 
   val key : state -> key
-
   val legal_actions : state -> action list
-
   val evaluate : state -> value
-
   val outcomes : state -> action:action -> state Types.weighted_outcome list
-
 end
 
 module Make (Model : MODEL) = struct
-  let best_action
-      ~(limits : limits)
-      (state : Model.state)
-      : (Model.action decision, error) result =
+  let best_action ~(limits : limits) (state : Model.state) :
+      (Model.action decision, error) result =
     let { max_depth = Depth max_depth; _ } = limits in
     if max_depth < 1 then Error Invalid_limits
     else
@@ -92,5 +77,4 @@ module Make (Model : MODEL) = struct
               completed_depth = Depth max_depth;
               expanded_nodes = NodeCount !expanded;
             }
-
 end

@@ -9,7 +9,7 @@ type csv_files = {
   species_csv : csv_path;
   moves_csv : csv_path;
   species_moves_csv : csv_path;
-      (** Not sure if this will be included with other CSVs yet *)
+      (** Each species' four moves, one row per move slot. *)
   items_csv : csv_path;
   trainers_csv : csv_path;
 }
