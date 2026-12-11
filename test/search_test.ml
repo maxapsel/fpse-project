@@ -58,12 +58,9 @@ let string_of_action = function
 let start ?(ties_only = false) turns_left =
   { score = 0.; turns_left; ties_only }
 
-let limits depth =
-  Search.{ max_depth = Depth depth; max_nodes = NodeBudget 1000 }
-
 let decide ?ties_only ~turns ~depth () =
   match
-    Dice_search.best_action ~limits:(limits depth) (start ?ties_only turns)
+    Dice_search.best_action ~max_depth:(Depth depth) (start ?ties_only turns)
   with
   | Ok decision -> decision
   | Error _ -> assert_failure "expected a decision"
@@ -103,13 +100,27 @@ let test_expanded_nodes _ =
   assert_equal ~printer:string_of_int 1 (nodes_of (decide ~turns:5 ~depth:1 ()));
   assert_equal ~printer:string_of_int 5 (nodes_of (decide ~turns:5 ~depth:2 ()))
 
+(* With no limits given, the search uses the default depth (2 turns, so 3
+   points expected) and accepts a node budget without changing the answer. *)
+let test_default_limits _ =
+  match Dice_search.best_action (start 5) with
+  | Error _ -> assert_failure "expected a decision"
+  | Ok decision ->
+      assert_equal ~printer:string_of_float 3. (value_of decision);
+      assert_equal Search.default_max_depth decision.completed_depth;
+      let with_budget =
+        Dice_search.best_action ~max_nodes:(NodeBudget 1) (start 5)
+        |> Result.map value_of
+      in
+      assert_equal (Ok 3.) with_budget
+
 let test_ties_go_to_first _ =
   let decision = decide ~ties_only:true ~turns:2 ~depth:2 () in
   assert_equal ~printer:string_of_action Also_safe decision.action
 
 let test_no_legal_action _ =
   assert_equal (Error Search.No_legal_action)
-    (Dice_search.best_action ~limits:(limits 1) (start 0)
+    (Dice_search.best_action (start 0)
     |> Result.map (fun decision -> decision.Search.action))
 
 let invalid_limit_tests =
@@ -117,7 +128,7 @@ let invalid_limit_tests =
     (fun depth ->
       Printf.sprintf "depth %d is invalid" depth >:: fun _ ->
       assert_equal (Error Search.Invalid_limits)
-        (Dice_search.best_action ~limits:(limits depth) (start 3)
+        (Dice_search.best_action ~max_depth:(Depth depth) (start 3)
         |> Result.map (fun decision -> decision.Search.action)))
     [ 0; -1 ]
 
@@ -129,6 +140,7 @@ let tests =
          "expanded nodes" >:: test_expanded_nodes;
          "ties go to first" >:: test_ties_go_to_first;
          "no legal action" >:: test_no_legal_action;
+         "default limits" >:: test_default_limits;
        ]
        @ depth_tests @ invalid_limit_tests
 

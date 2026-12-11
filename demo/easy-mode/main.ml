@@ -160,10 +160,7 @@ let print_event catalog battle = function
   | _ -> ()
 
 let choose_opponent battle rng =
-  let limits : Search.limits =
-    { max_depth = Depth 0; max_nodes = NodeBudget 0 }
-  in
-  Ai.choose ~difficulty:Easy ~limits ~rng battle |> get "Easy AI failed"
+  Ai.choose ~difficulty:Easy ~rng battle |> get "Easy AI failed"
 
 let play catalog initial_battle initial_rng =
   let rec turn battle rng =

@@ -169,10 +169,7 @@ let medium ~rng battle =
     | [] -> 1
     | _ :: _ -> 2
   in
-  let limits =
-    Search.{ max_depth = Depth depth; max_nodes = NodeBudget max_int }
-  in
-  match Battle_search.best_action ~limits battle with
+  match Battle_search.best_action ~max_depth:(Depth depth) battle with
   | Ok { action = Act action; _ } ->
       Ok { choice = Chosen_action action; next_rng = rng }
   | Ok { action = Replace slot; _ } ->
@@ -182,8 +179,8 @@ let medium ~rng battle =
   | Error error -> Error (Search_failed error)
   | exception Model_failed error -> Error (Battle_model_failed error)
 
-let choose ~(difficulty : Types.difficulty) ~limits:(_ : Search.limits)
-    ~(rng : Rng.t) (battle : Battle.t) : (selection, error) result =
+let choose ~(difficulty : Types.difficulty) ~(rng : Rng.t) (battle : Battle.t) :
+    (selection, error) result =
   match difficulty with
   | Hard -> failwith "unimplemented"
   | Medium -> medium ~rng battle

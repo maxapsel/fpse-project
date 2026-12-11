@@ -3,7 +3,6 @@ open Types
 open OUnit2
 open Fixtures
 
-let limits = Search.{ max_depth = Depth 1; max_nodes = NodeBudget 1000 }
 let rng = Rng.of_seed (Seed 1)
 
 let value battle =
@@ -16,7 +15,7 @@ let string_of_choice : Ai.choice -> string = function
   | Chosen_replacement slot -> "Chosen_replacement " ^ string_of_team_slot slot
 
 let choose ?(rng = rng) difficulty battle =
-  match Ai.choose ~difficulty ~limits ~rng battle with
+  match Ai.choose ~difficulty ~rng battle with
   | Ok selection -> selection
   | Error _ -> assert_failure "the AI should be able to choose"
 

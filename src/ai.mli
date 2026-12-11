@@ -23,18 +23,15 @@ val evaluate : Battle.t -> Search.value
 
 val choose :
   difficulty:Types.difficulty ->
-  limits:Search.limits ->
   rng:Rng.t ->
   Battle.t ->
   (selection, error) result
-(** Choose an action for the AI based on the specified difficulty, search
-    limits, and RNG state.
+(** Choose an action for the AI based on the specified difficulty and RNG state.
 
     - Easy picks a random legal move (or replacement) and advances the RNG.
     - Medium picks the action with the best expected value after one round, and
       judges a forced replacement by the round that follows. It is
-      deterministic, returns [rng] unchanged, and ignores [limits]. It expects
-      the player to attack: 90% of the weight goes evenly to the player's moves
-      and 10% to their other actions, and their forced replacements are equally
-      likely.
+      deterministic, returns [rng] unchanged. It expects the player to attack:
+      90% of the weight goes evenly to the player's moves and 10% to their other
+      actions, and their forced replacements are equally likely.
     - Hard is not implemented yet. *)

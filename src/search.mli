@@ -10,13 +10,16 @@ type node_count =
 
 type value = Value of float  (** The value of a state or action. *)
 
-type limits = { max_depth : depth; max_nodes : node_budget }
-(** The search limits. *)
-
 type error =
   | Invalid_limits
   | No_legal_action
       (** The possible errors that can occur during the search. *)
+
+val default_max_depth : depth
+(** The depth [best_action] searches when none is given: [Depth 2]. *)
+
+val default_max_nodes : node_budget
+(** The node budget [best_action] uses when none is given. *)
 
 type 'action decision = {
   action : 'action;
@@ -46,16 +49,19 @@ end
 
 module Make (Model : MODEL) : sig
   val best_action :
-    limits:limits -> Model.state -> (Model.action decision, error) result
-  (** Return the best action to take in a state, given the search limits.
+    ?max_depth:depth ->
+    ?max_nodes:node_budget ->
+    Model.state ->
+    (Model.action decision, error) result
+  (** Return the best action to take in a state.
 
       This is a depth-limited expectimax: the action with the highest expected
-      value [limits.max_depth] steps ahead, where each action's outcome weights
-      must sum to 1. Anything the deciding agent does not control (dice,
-      accuracy rolls, an opponent's unknown choice) belongs in [outcomes]. Ties
-      go to the action listed first. [limits.max_nodes] is not used yet; the
-      node budget is for Hard.
+      value [max_depth] steps ahead (default {!default_max_depth}), where each
+      action's outcome weights must sum to 1. Anything the deciding agent does
+      not control (dice, accuracy rolls, an opponent's unknown choice) belongs
+      in [outcomes]. Ties go to the action listed first. [max_nodes] (default
+      {!default_max_nodes}) is not used yet; the node budget is for Hard.
 
-      Returns [Error Invalid_limits] if [limits.max_depth] is below 1 and
+      Returns [Error Invalid_limits] if [max_depth] is below 1 and
       [Error No_legal_action] if the state has no legal actions. *)
 end
