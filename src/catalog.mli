@@ -42,9 +42,6 @@ type move_accuracy =
   | Hit_chance of { probability : float }
       (** The accuracy of a move (not all moves hit every time). *)
 
-type hp_fraction = { numerator : int; denominator : int }
-(** A positive fraction of maximum HP, at most one. *)
-
 type effect_target = User | Foe  (** The target of a move's effect. *)
 
 type move_effect =
@@ -53,7 +50,7 @@ type move_effect =
       ailment : Types.ailment;
       chance : float;
     }
-  | Heal of { target : effect_target; fraction_of_max_hp : hp_fraction }
+  | Heal of { target : effect_target; fraction_of_max_hp : Utils.Fraction.t }
       (** The effect of a move. *)
 
 type move = {
@@ -71,7 +68,7 @@ type move = {
 type item_effect =
   | Restore_hp of Types.hp
   | Cure of Types.ailment
-  | Revive of { fraction_of_max_hp : hp_fraction }
+  | Revive of { fraction_of_max_hp : Utils.Fraction.t }
   | Restore_pp of Types.pp  (** The effect of an item. *)
 
 type item = {

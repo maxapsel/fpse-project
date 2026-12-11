@@ -59,6 +59,10 @@ let starter_copy ~replacing =
     csv_names;
   directory
 
+(* A fraction the test knows is valid. *)
+let fraction numerator denominator =
+  Option.get (Utils.Fraction.make ~numerator ~denominator)
+
 let get_ok message = function Ok value -> value | Error _ -> failwith message
 
 let catalog =

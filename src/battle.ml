@@ -235,26 +235,8 @@ let ailment_of_condition = function
   | Drowsy -> Some Types.Drowsiness
   | Asleep _ -> Some Types.Sleep
 
-let hp_fraction (Types.HP hp) { Catalog.numerator; denominator } =
-  if hp <= max_int / numerator then hp * numerator / denominator
-  else
-    (* Track the quotient and remainder separately when the product overflows. *)
-    let add_remainders left right =
-      let gap = denominator - right in
-      if left >= gap then (1, left - gap) else (0, left + right)
-    in
-    let rec scale prefix =
-      if prefix = 0 then (0, 0)
-      else
-        let quotient, remainder = scale (prefix lsr 1) in
-        let carry, remainder = add_remainders remainder remainder in
-        let quotient = (2 * quotient) + carry in
-        if prefix land 1 = 0 then (quotient, remainder)
-        else
-          let carry, remainder = add_remainders remainder numerator in
-          (quotient + carry, remainder)
-    in
-    fst (scale hp)
+(* A fraction of a Pokémon's HP, rounded down. *)
+let hp_fraction (Types.HP hp) fraction = Utils.Fraction.scale hp fraction
 
 let restore_hp pokemon amount =
   let (Types.HP current) = pokemon.current_hp in

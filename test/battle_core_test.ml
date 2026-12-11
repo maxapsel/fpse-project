@@ -30,7 +30,7 @@ let hp_fraction_tests =
       Printf.sprintf "hp_fraction %d * %d/%d" hp numerator denominator
       >:: fun _ ->
       assert_equal ~printer:string_of_int expected
-        (Battle.hp_fraction (HP hp) { numerator; denominator }))
+        (Battle.hp_fraction (HP hp) (fraction numerator denominator)))
     hp_fraction_cases
 
 (* Team slots *)
@@ -186,8 +186,7 @@ let test_inflicted_sleep _ =
     (close 1. (total_probability outcomes))
 
 let heal_half =
-  Catalog.Heal
-    { target = User; fraction_of_max_hp = { numerator = 1; denominator = 2 } }
+  Catalog.Heal { target = User; fraction_of_max_hp = fraction 1 2 }
 
 (* Pikachu has 95 HP; half of that, rounded down, is 47. *)
 let test_heal _ =

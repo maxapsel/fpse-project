@@ -163,7 +163,7 @@ val with_pp : combatant -> Types.move_slot -> Types.pp -> combatant
 val ailment_of_condition : condition -> Types.ailment option
 (** Return the ailment associated with the condition, if any. *)
 
-val hp_fraction : Types.hp -> Catalog.hp_fraction -> int
+val hp_fraction : Types.hp -> Utils.Fraction.t -> int
 (** Multiply a nonnegative HP value by a valid HP fraction and round down. *)
 
 val restore_hp : combatant -> int -> combatant option

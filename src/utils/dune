@@ -1,0 +1,6 @@
+; General-purpose helpers that do not depend on the game.
+
+(library
+ (name utils)
+ (instrumentation
+  (backend bisect_ppx_ng)))

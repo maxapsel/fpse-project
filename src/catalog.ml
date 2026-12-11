@@ -26,7 +26,6 @@ type move_kind =
   | Status_move
 
 type move_accuracy = Always_hits | Hit_chance of { probability : float }
-type hp_fraction = { numerator : int; denominator : int }
 type effect_target = User | Foe
 
 type move_effect =
@@ -35,7 +34,7 @@ type move_effect =
       ailment : Types.ailment;
       chance : float;
     }
-  | Heal of { target : effect_target; fraction_of_max_hp : hp_fraction }
+  | Heal of { target : effect_target; fraction_of_max_hp : Utils.Fraction.t }
 
 type move = {
   move_id : Types.move_id;
@@ -51,7 +50,7 @@ type move = {
 type item_effect =
   | Restore_hp of Types.hp
   | Cure of Types.ailment
-  | Revive of { fraction_of_max_hp : hp_fraction }
+  | Revive of { fraction_of_max_hp : Utils.Fraction.t }
   | Restore_pp of Types.pp
 
 type item = {
@@ -266,10 +265,14 @@ let read_items path =
           | "revive", "", "", _, _ ->
               let numerator = positive at "numerator" numerator in
               let denominator = positive at "denominator" denominator in
-              if numerator > denominator then
+              (* Both parts are positive, so [make] cannot fail here. *)
+              let fraction =
+                Option.get (Utils.Fraction.make ~numerator ~denominator)
+              in
+              if Utils.Fraction.compare fraction Utils.Fraction.one > 0 then
                 invalid_field at "numerator"
                   "expected a fraction of at most one";
-              Revive { fraction_of_max_hp = { numerator; denominator } }
+              Revive { fraction_of_max_hp = fraction }
           | _ -> invalid_field at "effect" "invalid item effect"
         in
         (item_id, { item_id; item_name = required at "name" name; item_effect })

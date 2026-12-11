@@ -70,8 +70,7 @@ let item_cases =
     ("potion", Catalog.Restore_hp (HP 20));
     ("super-potion", Restore_hp (HP 50));
     ("ether", Restore_pp (PP 10));
-    ( "revive",
-      Revive { fraction_of_max_hp = { numerator = 1; denominator = 2 } } );
+    ("revive", Revive { fraction_of_max_hp = fraction 1 2 });
     ("antidote", Cure Poisoned);
     ("awakening", Cure Sleep);
     ("burn-heal", Cure Burn);

@@ -9,8 +9,9 @@
   rng_test
   search_test
   ai_test
-  battle_core_test)
- (libraries pokelab ounit2))
+  battle_core_test
+  fraction_test)
+ (libraries pokelab utils ounit2))
 
 ; `dune test` runs every suite. BISECT_FILE sends coverage data to _bisect/
 ; (dune sandboxes tests, so they cannot write anywhere else). Coverage is only
@@ -36,4 +37,5 @@
     (run %{exe:rng_test.exe})
     (run %{exe:search_test.exe})
     (run %{exe:ai_test.exe})
-    (run %{exe:battle_core_test.exe})))))
+    (run %{exe:battle_core_test.exe})
+    (run %{exe:fraction_test.exe})))))
