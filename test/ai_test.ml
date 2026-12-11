@@ -14,10 +14,13 @@ let string_of_choice : Ai.choice -> string = function
   | Chosen_action action -> "Chosen_action " ^ string_of_action action
   | Chosen_replacement slot -> "Chosen_replacement " ^ string_of_team_slot slot
 
+(* The AI's choice, run from [rng], and the state after it. *)
+type selection = { choice : Ai.choice; next_rng : Rng.state }
+
 let choose ?(rng = rng) difficulty battle =
-  match Ai.choose ~difficulty ~rng battle with
-  | Ok selection -> selection
-  | Error _ -> assert_failure "the AI should be able to choose"
+  match Rng.run (Ai.choose ~difficulty battle) rng with
+  | Ok choice, next_rng -> { choice; next_rng }
+  | Error _, _ -> assert_failure "the AI should be able to choose"
 
 (* The battle after the active Pokémon on [side] faints, waiting for a
    replacement. *)
@@ -137,9 +140,15 @@ let test_medium_legal _ =
   | choice ->
       assert_failure ("expected an action, got " ^ string_of_choice choice)
 
-let test_medium_keeps_rng _ =
+(* Medium is deterministic: it draws nothing, so the state comes back as is. *)
+let test_medium_draws_nothing _ =
   let selection = choose Medium (battle 9 25) in
-  assert_bool "Medium returns the rng it was given" (selection.next_rng == rng)
+  assert_bool "Medium leaves the state unchanged" (selection.next_rng == rng)
+
+(* Easy draws once, so the state moves on. *)
+let test_easy_draws _ =
+  let selection = choose Easy (battle 25 9) in
+  assert_bool "Easy advances the state" (selection.next_rng != rng)
 
 let test_medium_replacement _ =
   let battle = needs_replacement Opponent in
@@ -162,7 +171,8 @@ let tests =
          "easy replacement" >:: test_easy_replacement;
          "medium finishing blow" >:: test_medium_finishing_blow;
          "medium legal" >:: test_medium_legal;
-         "medium keeps rng" >:: test_medium_keeps_rng;
+         "medium draws nothing" >:: test_medium_draws_nothing;
+         "easy draws" >:: test_easy_draws;
          "medium replacement" >:: test_medium_replacement;
        ]
        @ finished_tests @ no_action_tests

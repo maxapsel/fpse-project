@@ -1,37 +1,50 @@
-type t = Random.State.t
+type state = Random.State.t
 type seed = Seed of int
 type encoded_state = EncodedRngState of string
-type 'a sample_result = { sampled_value : 'a; next_rng : t }
+type 'a t = state -> 'a * state
 
-let of_seed (Seed seed) : t = Random.State.make [| seed |]
+let of_seed (Seed seed) : state = Random.State.make [| seed |]
+let run (computation : 'a t) (state : state) = computation state
+let return value : 'a t = fun state -> (value, state)
 
-let sample (rng : t) (outcomes : 'a Types.weighted_outcome list) :
-    'a sample_result option =
+let bind (computation : 'a t) (next : 'a -> 'b t) : 'b t =
+ fun state ->
+  let value, state = computation state in
+  next value state
+
+let map computation f = bind computation (fun value -> return (f value))
+
+module Syntax = struct
+  let ( let* ) = bind
+  let ( let+ ) = map
+end
+
+let sample (outcomes : 'a Types.weighted_outcome list) : 'a option t =
+ fun state ->
   let weight entry = entry.Types.probability in
   if
     List.exists
       (fun entry -> weight entry < 0. || not (Float.is_finite (weight entry)))
       outcomes
-  then None
+  then (None, state)
   else
     let outcomes = List.filter (fun entry -> weight entry > 0.) outcomes in
     let total =
       List.fold_left (fun sum entry -> sum +. weight entry) 0. outcomes
     in
-    if total = 0. || not (Float.is_finite total) then None
+    if total = 0. || not (Float.is_finite total) then (None, state)
     else
-      let next_rng = Random.State.copy rng in
-      let selected entry =
-        Some { sampled_value = entry.Types.outcome; next_rng }
-      in
+      (* Random.State is mutable, so draw from a copy: the state passed in is
+         never changed, which keeps every computation repeatable. *)
+      let next = Random.State.copy state in
       let rec pick draw = function
         | [] -> None
-        | [ entry ] -> selected entry
+        | [ entry ] -> Some entry.Types.outcome
         | entry :: rest ->
-            if draw < weight entry then selected entry
+            if draw < weight entry then Some entry.Types.outcome
             else pick (draw -. weight entry) rest
       in
-      pick (Random.State.float next_rng total) outcomes
+      (pick (Random.State.float next total) outcomes, next)
 
-let encode (_ : t) : encoded_state = failwith "unimplemented"
-let decode (_ : encoded_state) : t option = failwith "unimplemented"
+let encode (_ : state) : encoded_state = failwith "unimplemented"
+let decode (_ : encoded_state) : state option = failwith "unimplemented"

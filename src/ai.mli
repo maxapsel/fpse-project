@@ -3,10 +3,6 @@ type choice =
   | Chosen_action of Battle.action
   | Chosen_replacement of Types.team_slot  (** A choice made by the AI. *)
 
-type selection = { choice : choice; next_rng : Rng.t }
-(** A selection made by the AI, including the chosen action and the updated RNG.
-*)
-
 type error =
   | Search_failed of Search.error
   | Battle_model_failed of Battle.action_error
@@ -22,16 +18,14 @@ val evaluate : Battle.t -> Search.value
     total minus the player's. *)
 
 val choose :
-  difficulty:Types.difficulty ->
-  rng:Rng.t ->
-  Battle.t ->
-  (selection, error) result
-(** Choose an action for the AI based on the specified difficulty and RNG state.
+  difficulty:Types.difficulty -> Battle.t -> (choice, error) result Rng.t
+(** Choose the AI's action, or its replacement when it owes one, as a random
+    computation: run it with [Rng.run] to get the choice and the next state.
 
-    - Easy picks a random legal move (or replacement) and advances the RNG.
+    - Easy picks a random legal move (or replacement).
     - Medium picks the action with the best expected value after one round, and
-      judges a forced replacement by the round that follows. It is
-      deterministic, returns [rng] unchanged. It expects the player to attack:
-      90% of the weight goes evenly to the player's moves and 10% to their other
+      judges a forced replacement by the round that follows. It is deterministic
+      and draws nothing ([Rng.return]). It expects the player to attack: 90% of
+      the weight goes evenly to the player's moves and 10% to their other
       actions, and their forced replacements are equally likely.
     - Hard is not implemented yet. *)

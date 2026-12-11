@@ -3,8 +3,6 @@ type choice =
   | Chosen_action of Battle.action
   | Chosen_replacement of Types.team_slot
 
-type selection = { choice : choice; next_rng : Rng.t }
-
 type error =
   | Search_failed of Search.error
   | Battle_model_failed of Battle.action_error
@@ -165,27 +163,24 @@ module Battle_search = Search.Make (Battle_model)
 (* Medium is the search cut off after one round: the greedy choice. A forced
    replacement takes no round, so when the AI owes one it searches one step
    further and judges each replacement by the round that follows. *)
-let medium ~rng battle =
+let medium battle =
   let depth =
     match Battle.legal_replacements battle ~side:Opponent with
     | [] -> 1
     | _ :: _ -> 2
   in
   match Battle_search.best_action ~max_depth:(Depth depth) battle with
-  | Ok { action = Act action; _ } ->
-      Ok { choice = Chosen_action action; next_rng = rng }
-  | Ok { action = Replace slot; _ } ->
-      Ok { choice = Chosen_replacement slot; next_rng = rng }
-  | Error Search.No_legal_action ->
-      Ok { choice = No_action_required; next_rng = rng }
+  | Ok { action = Act action; _ } -> Ok (Chosen_action action)
+  | Ok { action = Replace slot; _ } -> Ok (Chosen_replacement slot)
+  | Error Search.No_legal_action -> Ok No_action_required
   | Error error -> Error (Search_failed error)
   | exception Model_failed error -> Error (Battle_model_failed error)
 
-let choose ~(difficulty : Types.difficulty) ~(rng : Rng.t) (battle : Battle.t) :
-    (selection, error) result =
+let choose ~(difficulty : Types.difficulty) (battle : Battle.t) :
+    (choice, error) result Rng.t =
   match difficulty with
   | Hard -> failwith "unimplemented"
-  | Medium -> medium ~rng battle
+  | Medium -> Rng.return (medium battle)
   | Easy -> (
       let choices =
         match Battle.legal_replacements battle ~side:Opponent with
@@ -198,13 +193,12 @@ let choose ~(difficulty : Types.difficulty) ~(rng : Rng.t) (battle : Battle.t) :
         | slots -> List.map (fun slot -> Chosen_replacement slot) slots
       in
       match choices with
-      | [] -> Ok { choice = No_action_required; next_rng = rng }
-      | choices -> (
+      | [] -> Rng.return (Ok No_action_required)
+      | choices ->
           let probability = 1. /. float_of_int (List.length choices) in
           let outcomes =
             List.map (fun outcome -> { Types.outcome; probability }) choices
           in
-          match Rng.sample rng outcomes with
-          | Some { sampled_value; next_rng } ->
-              Ok { choice = sampled_value; next_rng }
-          | None -> Error (Search_failed Search.No_legal_action)))
+          Rng.map (Rng.sample outcomes) (function
+            | Some choice -> Ok choice
+            | None -> Error (Search_failed Search.No_legal_action)))

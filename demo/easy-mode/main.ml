@@ -162,8 +162,8 @@ let print_event catalog battle = function
       Printf.printf "%s's Pokémon fainted.\n" (side_name pokemon.side)
   | _ -> ()
 
-let choose_opponent battle rng =
-  Ai.choose ~difficulty:Easy ~rng battle |> get "Easy AI failed"
+let choose_opponent battle =
+  Rng.map (Ai.choose ~difficulty:Easy battle) (get "Easy AI failed")
 
 let play catalog initial_battle initial_rng =
   let rec turn battle rng =
@@ -185,18 +185,24 @@ let play catalog initial_battle initial_rng =
             (describe_action catalog battle view.player_team)
             (Battle.legal_actions battle ~side:Player)
         in
-        let ai = choose_opponent battle rng in
-        let opponent_action =
-          match ai.choice with
-          | Ai.Chosen_action action -> action
-          | _ -> failwith "Expected an opponent move"
+        (* The AI's choice and the round's random outcome, drawn in order. *)
+        let round =
+          let open Rng.Syntax in
+          let* choice = choose_opponent battle in
+          let opponent_action =
+            match choice with
+            | Ai.Chosen_action action -> action
+            | _ -> failwith "Expected an opponent move"
+          in
+          let outcomes =
+            Battle.round_outcomes battle { player_action; opponent_action }
+            |> get "Round resolution failed"
+          in
+          let+ resolution = Rng.sample outcomes in
+          Option.get resolution
         in
-        let outcomes =
-          Battle.round_outcomes battle { player_action; opponent_action }
-          |> get "Round resolution failed"
-        in
-        let sample = Option.get (Rng.sample ai.next_rng outcomes) in
-        continue sample.sampled_value sample.next_rng
+        let resolution, next_rng = Rng.run round rng in
+        continue resolution next_rng
     | Battle.Replacing (Player_replacement | Both_replacements) ->
         print_endline "Choose a replacement.";
         let replacement_slot =
@@ -212,9 +218,9 @@ let play catalog initial_battle initial_rng =
         in
         continue resolution rng
     | Battle.Replacing Opponent_replacement ->
-        let ai = choose_opponent battle rng in
+        let choice, next_rng = Rng.run (choose_opponent battle) rng in
         let replacement_slot =
-          match ai.choice with
+          match choice with
           | Ai.Chosen_replacement slot -> slot
           | _ -> failwith "Expected an opponent replacement"
         in
@@ -222,7 +228,7 @@ let play catalog initial_battle initial_rng =
           Battle.replace battle ~side:Opponent ~replacement_slot
           |> get "Opponent replacement failed"
         in
-        continue resolution ai.next_rng
+        continue resolution next_rng
     | Battle.Finished (Winner side) ->
         Printf.printf "\n%s wins.\n" (side_name side)
     | Battle.Finished (Draw _) -> print_endline "\nDraw."
