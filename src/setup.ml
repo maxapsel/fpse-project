@@ -1,4 +1,3 @@
-type t = unit
 type teams = { player_team : Team.t; opponent_team : Team.t }
 
 type stage =
@@ -13,24 +12,58 @@ type error =
   | Optimization_unavailable
   | Optimization_failed of Optimizer.error
 
-let create ~difficulty:(_ : Types.difficulty) ~first_side:(_ : Types.side) : t =
-  failwith "unimplemented"
+type t = { difficulty : Types.difficulty; stage : stage }
 
-let difficulty (_ : t) : Types.difficulty = failwith "unimplemented"
-let stage (_ : t) : stage = failwith "unimplemented"
+let create ~difficulty ~first_side =
+  { difficulty; stage = Choosing_first first_side }
 
-let set_team (_ : t) ~side:(_ : Types.side) (_ : Team.t) : (t, error) result =
-  failwith "unimplemented"
+let difficulty setup = setup.difficulty
+let stage setup = setup.stage
 
-let choose_trainer (_ : Catalog.t) (_ : t) (_ : Types.trainer_id) :
-    (t, error) result =
-  failwith "unimplemented"
+let set_team setup ~side team =
+  let wrong expected = Error (Wrong_side { expected; received = side }) in
+  match setup.stage with
+  | Ready _ -> Error Already_complete
+  | Choosing_first expected when side <> expected -> wrong expected
+  | Choosing_first _ ->
+      let choosing = Battle.other_side side in
+      Ok { setup with stage = Choosing_second { choosing; first_team = team } }
+  | Choosing_second { choosing; _ } when side <> choosing -> wrong choosing
+  | Choosing_second { first_team; _ } ->
+      begin
+        let teams =
+          match side with
+          | Types.Player -> { player_team = team; opponent_team = first_team }
+          | Opponent -> { player_team = first_team; opponent_team = team }
+        in
+        Ok { setup with stage = Ready teams }
+      end
 
-let optimization_target (_ : t) : Types.side option = failwith "unimplemented"
+let choose_trainer catalog setup id =
+  match setup.stage with
+  | Ready _ -> Error Already_complete
+  | Choosing_first Player | Choosing_second { choosing = Player; _ } ->
+      Error (Wrong_side { expected = Player; received = Opponent })
+  | Choosing_first Opponent | Choosing_second { choosing = Opponent; _ } ->
+      begin
+        match Team.of_trainer catalog id with
+        | Ok team -> set_team setup ~side:Opponent team
+        | Error _ -> Error (Trainer_unavailable id)
+      end
 
-let recommend (_ : Catalog.t) (_ : t) ~pool:(_ : Optimizer.candidate_pool)
-    ~beam_width:(_ : Optimizer.beam_width) :
-    (Optimizer.recommendation list, error) result =
-  failwith "unimplemented"
+let optimization_target setup =
+  match setup.stage with
+  | Choosing_second { choosing; _ } -> Some choosing
+  | Choosing_first _ | Ready _ -> None
 
-let teams (_ : t) : teams option = failwith "unimplemented"
+let recommend catalog setup ~pool ~beam_width =
+  match setup.stage with
+  | Choosing_first _ | Ready _ -> Error Optimization_unavailable
+  | Choosing_second { first_team; _ } ->
+      Optimizer.recommend catalog ~against:first_team ~pool ~beam_width
+      |> Result.map_error (fun err -> Optimization_failed err)
+
+let teams setup =
+  match setup.stage with
+  | Ready teams -> Some teams
+  | Choosing_first _ | Choosing_second _ -> None
