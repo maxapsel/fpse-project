@@ -195,10 +195,7 @@ let choose ~(difficulty : Types.difficulty) (battle : Battle.t) :
       match choices with
       | [] -> Rng.return (Ok No_action_required)
       | choices ->
-          let probability = 1. /. float_of_int (List.length choices) in
-          let outcomes =
-            List.map (fun outcome -> { Types.outcome; probability }) choices
-          in
+          let outcomes = Battle_model.uniform choices in
           Rng.map (Rng.sample outcomes) (function
             | Some choice -> Ok choice
             | None -> Error (Search_failed Search.No_legal_action)))

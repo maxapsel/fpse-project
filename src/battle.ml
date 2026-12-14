@@ -719,7 +719,7 @@ let round_outcomes battle { player_action; opponent_action } =
           in
           List.concat_map resolve_reply (execute battle first action)
         in
-        Ok (List.concat (List.map resolve_order orders))
+        Ok (List.concat_map resolve_order orders)
 
 let replace battle ~side ~replacement_slot =
   match battle.state.phase with

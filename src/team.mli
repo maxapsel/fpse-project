@@ -33,13 +33,6 @@ val member : t -> slot:Types.team_slot -> Types.species_id
 val item : t -> slot:Types.bag_slot -> Types.item_id
 (** Get the item ID of an item at a given slot. *)
 
-type fingerprint =
-  | TeamFingerprint of string
-      (** A stable identity for a team based on its roster and bag. *)
-
-val fingerprint : t -> fingerprint
-(** Stable identity of the ordered roster and bag for comparing team choices. *)
-
 val to_json : t -> Yojson.Safe.t
 (** Convert a team to JSON for saving. *)
 
