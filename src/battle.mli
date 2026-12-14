@@ -324,3 +324,9 @@ val to_json : t -> Yojson.Safe.t
 val of_json : Catalog.t -> Yojson.Safe.t -> t option
 (** Convert a JSON value back to a battle state, returning [None] if the JSON is
     invalid or references unknown species or items. *)
+
+val event_to_json : event -> Yojson.Safe.t
+(** Encode one event in a game's history. *)
+
+val event_of_json : t -> Yojson.Safe.t -> event option
+(** Decode a saved event, checking its references against the battle. *)

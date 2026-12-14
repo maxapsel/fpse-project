@@ -78,6 +78,7 @@ type t = {
   species_by_id : (Types.species_id * species) list;
   moves_by_id : (Types.move_id * move) list;
   items_by_id : (Types.item_id * item) list;
+  trainers_by_id : (Types.trainer_id * trainer) list;
 }
 
 exception Csv_error of csv_error
@@ -350,6 +351,52 @@ let read_move_slots path species moves =
         ((species_id, slot), (at, move_id))
     | _ -> invalid_row at "wrong number of fields")
 
+let read_trainers path species items =
+  let slots prefix = List.init 6 (fun i -> prefix ^ string_of_int (i + 1)) in
+  let columns = [ "trainer_id"; "name" ] @ slots "member" @ slots "item" in
+  read_rows path columns (fun at -> function
+    | [ id; name; a; b; c; d; e; f; u; v; w; x; y; z ] ->
+        let trainer_id = Types.TrainerID (required at "trainer_id" id) in
+        let trainer_name = required at "name" name in
+        let member n raw earlier =
+          let column = "member" ^ string_of_int n in
+          let id = Types.SpeciesID (positive at column raw) in
+          if not (List.mem_assoc id species) then
+            invalid_field at column "unknown species";
+          if List.mem id earlier then invalid_field at column "repeated species";
+          id
+        in
+        let item n raw =
+          let column = "item" ^ string_of_int n in
+          let id = Types.ItemID (required at column raw) in
+          if not (List.mem_assoc id items) then
+            invalid_field at column "unknown item";
+          id
+        in
+        let member1 = member 1 a [] in
+        let member2 = member 2 b [ member1 ] in
+        let member3 = member 3 c [ member1; member2 ] in
+        let member4 = member 4 d [ member1; member2; member3 ] in
+        let member5 = member 5 e [ member1; member2; member3; member4 ] in
+        let member6 =
+          member 6 f [ member1; member2; member3; member4; member5 ]
+        in
+        let roster : Types.species_id Types.team_slots =
+          { member1; member2; member3; member4; member5; member6 }
+        in
+        let bag : Types.item_id Types.bag_slots =
+          {
+            item1 = item 1 u;
+            item2 = item 2 v;
+            item3 = item 3 w;
+            item4 = item 4 x;
+            item5 = item 5 y;
+            item6 = item 6 z;
+          }
+        in
+        (trainer_id, { trainer_id; trainer_name; roster; bag })
+    | _ -> invalid_row at "wrong number of fields")
+
 let load_csv (files : csv_files) : (t, csv_error list) result =
   try
     let moves_by_id = read_moves files.moves_csv in
@@ -380,12 +427,11 @@ let load_csv (files : csv_files) : (t, csv_error list) result =
       in
       (species_id, { species_id; species_name; typing; stats; moves })
     in
-    Ok
-      {
-        species_by_id = List.map complete_species species;
-        moves_by_id;
-        items_by_id;
-      }
+    let species_by_id = List.map complete_species species in
+    let trainers_by_id =
+      read_trainers files.trainers_csv species_by_id items_by_id
+    in
+    Ok { species_by_id; moves_by_id; items_by_id; trainers_by_id }
   with Csv_error error -> Error [ error ]
 
 let species (catalog : t) (id : Types.species_id) : species option =
@@ -398,12 +444,14 @@ let item (catalog : t) (id : Types.item_id) : item option =
   List.assoc_opt id catalog.items_by_id
 
 let trainer (_ : t) (_ : Types.trainer_id) : trainer option =
-  failwith "unimplemented"
+  List.assoc_opt id catalog.trainers_by_id
 
-let all_species (_ : t) : species list = failwith "unimplemented"
+let all_species (_ : t) : species list = 
+  List.map snd catalog.species_by_id
 let all_moves (_ : t) : move list = failwith "unimplemented"
 let all_items (catalog : t) : item list = List.map snd catalog.items_by_id
-let all_trainers (_ : t) : trainer list = failwith "unimplemented"
+let all_trainers (_ : t) : trainer list = 
+  List.map snd catalog.trainers_by_id
 
 let search_species (_ : t) ~name_query:(_ : string) : species list =
   failwith "unimplemented"

@@ -738,7 +738,297 @@ let replace battle ~side ~replacement_slot =
             events;
           }
 
-let to_json (_ : t) : Yojson.Safe.t = failwith "unimplemented"
+exception Invalid_save
 
-let of_json (_ : Catalog.t) (_ : Yojson.Safe.t) : t option =
-  failwith "unimplemented"
+let require = function Some value -> value | None -> raise Invalid_save
+
+let codec (choices : ('a * Yojson.Safe.t) list) =
+  let inverse = List.map (fun (a, b) -> (b, a)) choices in
+  ( (fun value -> List.assoc value choices),
+    fun json -> require (List.assoc_opt json inverse) )
+
+let slots values = codec (List.mapi (fun i slot -> (slot, `Int (i + 1))) values)
+let team_slot_json, team_slot = slots team_slots
+let bag_slot_json, bag_slot = slots bag_slots
+let move_slot_json, move_slot = slots move_slots
+
+let side_json, side =
+  codec Types.[ (Player, `String "player"); (Opponent, `String "opponent") ]
+
+let condition_json, condition =
+  codec
+    Types.
+      [
+        (None, `String "healthy");
+        (Some Burn, `String "burn");
+        (Some Freeze, `String "freeze");
+        (Some Paralysis, `String "paralysis");
+        (Some Poisoned, `String "poison");
+        (Some Drowsiness, `String "drowsy");
+        (Some (Sleep Sleep1), `String "sleep1");
+        (Some (Sleep Sleep2), `String "sleep2");
+        (Some (Sleep Sleep3), `String "sleep3");
+      ]
+
+let phase_json, phase =
+  codec
+    [
+      (Choosing_actions, `String "actions");
+      (Replacing Player_replacement, `String "replace-player");
+      (Replacing Opponent_replacement, `String "replace-opponent");
+      (Replacing Both_replacements, `String "replace-both");
+      (Finished (Winner Player), `String "player-won");
+      (Finished (Winner Opponent), `String "opponent-won");
+      (Finished (Draw Both_teams_fainted), `String "all-fainted");
+      (Finished (Draw Round_limit_reached), `String "round-limit");
+    ]
+
+let to_json battle : Yojson.Safe.t =
+  let team t =
+    let pokemon slot = Types.team_at t.members ~slot in
+    let species slot =
+      let (Types.SpeciesID id) = (pokemon slot).species_id in
+      `Int id
+    in
+    let item slot =
+      match Types.bag_at t.bag ~slot with
+      | Available (ItemID id) | Used (ItemID id) -> `String id
+    in
+    let used slot =
+      match Types.bag_at t.bag ~slot with
+      | Used _ -> Some (bag_slot_json slot)
+      | Available _ -> None
+    in
+    let member slot =
+      let p = pokemon slot in
+      let (Types.HP hp) = p.current_hp in
+      let pp slot =
+        let (Types.PP n) = (Types.move_at p.moves ~slot).remaining_pp in
+        `Int n
+      in
+      `List
+        [ `Int hp; condition_json p.condition; `List (List.map pp move_slots) ]
+    in
+    `Assoc
+      [
+        ("roster", `List (List.map species team_slots));
+        ("bag", `List (List.map item bag_slots));
+        ("active", team_slot_json t.active_pokemon);
+        ("used", `List (List.filter_map used bag_slots));
+        ("members", `List (List.map member team_slots));
+      ]
+  in
+  let (Types.RoundNumber round) = battle.state.round_number in
+  `Assoc
+    [
+      ("round", `Int round);
+      ("phase", phase_json battle.state.phase);
+      ("player", team battle.state.player_team);
+      ("opponent", team battle.state.opponent_team);
+    ]
+
+let of_json catalog json =
+  let open Yojson.Safe.Util in
+  let initial data = require (Team.of_json catalog data) in
+  let restore team data =
+    let used = member "used" data |> to_list |> List.map bag_slot in
+    if List.length used <> List.length (List.sort_uniq compare used) then
+      raise Invalid_save;
+    let item slot =
+      match Types.bag_at team.bag ~slot with
+      | Available id when List.mem slot used -> Used id
+      | entry -> entry
+    in
+    let bag =
+      Types.
+        {
+          item1 = item BagSlot1;
+          item2 = item BagSlot2;
+          item3 = item BagSlot3;
+          item4 = item BagSlot4;
+          item5 = item BagSlot5;
+          item6 = item BagSlot6;
+        }
+    in
+    let restore_member team slot = function
+      | `List [ `Int hp; status; `List pps ] when List.length pps = 4 ->
+          let pokemon = Types.team_at team.members ~slot in
+          if hp < 0 || Types.HP hp > pokemon.maximum_hp then raise Invalid_save;
+          let pp p slot = function
+            | `Int n
+              when n >= 0
+                   && Types.PP n <= (Types.move_at p.moves ~slot).remaining_pp
+              ->
+                with_pp p slot (Types.PP n)
+            | _ -> raise Invalid_save
+          in
+          let pokemon = List.fold_left2 pp pokemon move_slots pps in
+          with_member team slot
+            {
+              pokemon with
+              current_hp = Types.HP hp;
+              condition = condition status;
+            }
+      | _ -> raise Invalid_save
+    in
+    let members = member "members" data |> to_list in
+    if List.length members <> 6 then raise Invalid_save;
+    let team = List.fold_left2 restore_member team team_slots members in
+    { team with bag; active_pokemon = team_slot (member "active" data) }
+  in
+  try
+    let round = member "round" json |> to_int in
+    if round < 1 || round > 200 then raise Invalid_save;
+    let player = member "player" json and opponent = member "opponent" json in
+    let start =
+      create catalog ~player:(initial player) ~opponent:(initial opponent)
+    in
+    let player_team = restore start.state.player_team player
+    and opponent_team = restore start.state.opponent_team opponent in
+    let phase = phase (member "phase" json) in
+    let battle =
+      {
+        catalog;
+        state =
+          {
+            player_team;
+            opponent_team;
+            phase;
+            round_number = Types.RoundNumber round;
+          };
+      }
+    in
+    let defeated team = fainted (active team) && bench team = [] in
+    let expected =
+      match (defeated player_team, defeated opponent_team) with
+      | true, true -> Finished (Draw Both_teams_fainted)
+      | true, false -> Finished (Winner Opponent)
+      | false, true -> Finished (Winner Player)
+      | false, false
+        when round = 200 && phase = Finished (Draw Round_limit_reached) ->
+          phase
+      | false, false -> replacement_phase battle
+    in
+    if phase = expected then Some battle else None
+  with Invalid_save | Type_error _ -> None
+
+let skip_json, skip =
+  codec
+    [
+      (Frozen_solid, `String "frozen");
+      (Fully_paralyzed, `String "paralyzed");
+      (Fast_asleep, `String "asleep");
+      (User_fainted, `String "fainted");
+    ]
+
+let event_to_json event : Yojson.Safe.t =
+  let pokemon { Types.side; slot } =
+    `List [ side_json side; team_slot_json slot ]
+  in
+  let used_move = function
+    | Catalog_move (MoveID id) -> `String id
+    | Struggle_move -> `Null
+  in
+  let target = function
+    | Pokemon_target slot -> team_slot_json slot
+    | Move_target { pokemon_slot; move_slot } ->
+        `List [ team_slot_json pokemon_slot; move_slot_json move_slot ]
+  in
+  match event with
+  | Move_used { user; move } ->
+      `List [ `String "move"; pokemon user; used_move move ]
+  | Move_missed { user; move } ->
+      `List [ `String "miss"; pokemon user; used_move move ]
+  | HP_changed { pokemon = p; new_hp = HP n } ->
+      `List [ `String "hp"; pokemon p; `Int n ]
+  | Condition_changed { pokemon = p; new_condition } ->
+      `List [ `String "condition"; pokemon p; condition_json new_condition ]
+  | Pokemon_switched { side; from_slot; to_slot } ->
+      `List
+        [
+          `String "switch";
+          side_json side;
+          team_slot_json from_slot;
+          team_slot_json to_slot;
+        ]
+  | Item_used { user_side; bag_slot; item = ItemID id; target = t } ->
+      `List
+        [
+          `String "item";
+          side_json user_side;
+          bag_slot_json bag_slot;
+          `String id;
+          target t;
+        ]
+  | Action_skipped { pokemon = p; reason } ->
+      `List [ `String "skip"; pokemon p; skip_json reason ]
+  | Pokemon_fainted p -> `List [ `String "faint"; pokemon p ]
+  | Battle_ended outcome ->
+      `List [ `String "end"; phase_json (Finished outcome) ]
+
+let event_of_json battle json =
+  let pokemon = function
+    | `List [ s; slot ] -> { Types.side = side s; slot = team_slot slot }
+    | _ -> raise Invalid_save
+  in
+  let member { Types.side; slot } =
+    Types.team_at (team_for battle side).members ~slot
+  in
+  let used_move user = function
+    | `Null -> Struggle_move
+    | `String id
+      when List.exists
+             (fun slot ->
+               (Types.move_at (member user).moves ~slot).move_id
+               = Types.MoveID id)
+             move_slots ->
+        Catalog_move (Types.MoveID id)
+    | _ -> raise Invalid_save
+  in
+  let target item data =
+    match ((require (Catalog.item battle.catalog item)).item_effect, data) with
+    | Restore_pp _, `List [ p; m ] ->
+        Move_target { pokemon_slot = team_slot p; move_slot = move_slot m }
+    | Restore_pp _, _ -> raise Invalid_save
+    | _, p -> Pokemon_target (team_slot p)
+  in
+  try
+    match json with
+    | `List [ `String "move"; p; m ] ->
+        let user = pokemon p in
+        Some (Move_used { user; move = used_move user m })
+    | `List [ `String "miss"; p; m ] ->
+        let user = pokemon p in
+        Some (Move_missed { user; move = used_move user m })
+    | `List [ `String "hp"; p; `Int hp ] ->
+        let pokemon = pokemon p in
+        if hp < 0 || Types.HP hp > (member pokemon).maximum_hp then None
+        else Some (HP_changed { pokemon; new_hp = Types.HP hp })
+    | `List [ `String "condition"; p; status ] ->
+        Some
+          (Condition_changed
+             { pokemon = pokemon p; new_condition = condition status })
+    | `List [ `String "switch"; s; a; b ] when a <> b ->
+        Some
+          (Pokemon_switched
+             { side = side s; from_slot = team_slot a; to_slot = team_slot b })
+    | `List [ `String "item"; s; b; `String id; t ] ->
+        let user_side = side s
+        and bag_slot = bag_slot b
+        and item = Types.ItemID id in
+        if
+          Types.bag_at (team_for battle user_side).bag ~slot:bag_slot
+          <> Used item
+        then None
+        else
+          Some (Item_used { user_side; bag_slot; item; target = target item t })
+    | `List [ `String "skip"; p; reason ] ->
+        Some (Action_skipped { pokemon = pokemon p; reason = skip reason })
+    | `List [ `String "faint"; p ] -> Some (Pokemon_fainted (pokemon p))
+    | `List [ `String "end"; result ] -> (
+        match phase result with
+        | Finished outcome when battle.state.phase = Finished outcome ->
+            Some (Battle_ended outcome)
+        | _ -> None)
+    | _ -> None
+  with Invalid_save -> None

@@ -46,5 +46,22 @@ let sample (outcomes : 'a Types.weighted_outcome list) : 'a option t =
       in
       (pick (Random.State.float next total) outcomes, next)
 
-let encode (_ : state) : encoded_state = failwith "unimplemented"
-let decode (_ : encoded_state) : state option = failwith "unimplemented"
+let encode state =
+  let bytes = Random.State.to_binary_string state in
+  let digit i =
+    let byte = Char.code bytes.[i / 2] in
+    Char.Ascii.lower_hex_digit_of_int
+      (if i mod 2 = 0 then byte lsr 4 else byte land 15)
+  in
+  EncodedRngState (String.init (2 * String.length bytes) digit)
+
+let decode (EncodedRngState text) =
+  let digit i = Char.Ascii.hex_digit_to_int text.[i] in
+  let byte i = Char.chr ((digit (2 * i) lsl 4) lor digit ((2 * i) + 1)) in
+  if String.length text mod 2 <> 0 then None
+  else
+    try
+      Some
+        (Random.State.of_binary_string
+           (String.init (String.length text / 2) byte))
+    with Invalid_argument _ | Failure _ -> None

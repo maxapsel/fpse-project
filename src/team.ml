@@ -42,9 +42,11 @@ let create (catalog : Catalog.t) (selection : selection) : (t, error) result =
 
 let of_trainer (catalog : Catalog.t) (trainer_id : Types.trainer_id) :
     (t, error) result =
-  failwith "unimplemented"
+  match Catalog.trainer catalog trainer_id with
+  | None -> Error (Unknown_trainer trainer_id)
+  | Some { roster; bag; _ } -> create catalog { roster; bag }
 
-let selection (team : t) : selection = failwith "unimplemented"
+let selection (team : t) : selection = team
 
 let member (team : t) ~(slot : Types.team_slot) : Types.species_id =
   Types.team_at team.roster ~slot
@@ -52,10 +54,31 @@ let member (team : t) ~(slot : Types.team_slot) : Types.species_id =
 let item (team : t) ~(slot : Types.bag_slot) : Types.item_id =
   Types.bag_at team.bag ~slot
 
-type fingerprint = TeamFingerprint of string
-
-let fingerprint (team : t) : fingerprint = failwith "unimplemented"
-let to_json (team : t) : Yojson.Safe.t = failwith "unimplemented"
+let to_json (team : t) : Yojson.Safe.t = 
+  let open Types in
+  let roster =
+    List.map
+      (fun slot -> let (SpeciesID id) = member team ~slot in `Int id)
+      [ TeamSlot1; TeamSlot2; TeamSlot3; TeamSlot4; TeamSlot5; TeamSlot6 ]
+  in
+  let bag = 
+    List.map
+      (fun slot -> let (ItemID id) = item team ~slot in `String id)
+      [ BagSlot1; BagSlot2; BagSlot3; BagSlot4; BagSlot5; BagSlot6 ]
+  in
+  `Assoc [ ("roster", `List roster); ("bag", `List bag) ]
 
 let of_json (catalog : Catalog.t) (json : Yojson.Safe.t) : t option =
-  failwith "unimplemented"
+  let open Types in
+  match json with
+  | `Assoc fields ->
+      begin
+        match (List.assoc_opt "roster" fields, List.assoc_opt "bag" fields) with
+        | ( Some (`List [ `Int a; `Int b; `Int c; `Int d; `Int e; `Int f]),
+            Some (`List [ `String u; `String v; `String w; `String x; `String y; `String z])) ->
+              let roster = { member1 = SpeciesID a; member2 = SpeciesID b; member3 = SpeciesID c; member4 = SpeciesID d; member5 = SpeciesID e; member6 = SpeciesID f } in
+              let bag = { item1 = ItemID u; item2 = ItemID v; item3 = ItemID w; item4 = ItemID x; item5 = ItemID y; item6 = ItemID z } in
+              Result.to_option (create catalog { roster; bag })
+        | _ -> None
+      end
+  | _ -> None
