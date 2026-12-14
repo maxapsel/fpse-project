@@ -29,15 +29,14 @@ let set_team setup ~side team =
       let choosing = Battle.other_side side in
       Ok { setup with stage = Choosing_second { choosing; first_team = team } }
   | Choosing_second { choosing; _ } when side <> choosing -> wrong choosing
-  | Choosing_second { first_team; _ } ->
-      begin
-        let teams =
-          match side with
-          | Types.Player -> { player_team = team; opponent_team = first_team }
-          | Opponent -> { player_team = first_team; opponent_team = team }
-        in
-        Ok { setup with stage = Ready teams }
-      end
+  | Choosing_second { first_team; _ } -> begin
+      let teams =
+        match side with
+        | Types.Player -> { player_team = team; opponent_team = first_team }
+        | Opponent -> { player_team = first_team; opponent_team = team }
+      in
+      Ok { setup with stage = Ready teams }
+    end
 
 let choose_trainer catalog setup id =
   match setup.stage with
@@ -45,10 +44,9 @@ let choose_trainer catalog setup id =
   | Choosing_first Player | Choosing_second { choosing = Player; _ } ->
       Error (Wrong_side { expected = Player; received = Opponent })
   | Choosing_first Opponent | Choosing_second { choosing = Opponent; _ } ->
-      begin
-        match Team.of_trainer catalog id with
-        | Ok team -> set_team setup ~side:Opponent team
-        | Error _ -> Error (Trainer_unavailable id)
+      begin match Team.of_trainer catalog id with
+      | Ok team -> set_team setup ~side:Opponent team
+      | Error _ -> Error (Trainer_unavailable id)
       end
 
 let optimization_target setup =
