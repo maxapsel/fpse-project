@@ -26,6 +26,8 @@ let start catalog setup ~seed =
       Ok
         {
           difficulty = Setup.difficulty setup;
+          battle =
+            Battle.create catalog ~player:player_team ~opponent:opponent_team;
           rev_history = [];
           rng = Rng.of_seed seed;
         }
@@ -138,7 +140,7 @@ let of_json catalog json =
         Battle.view battle
       in
       let saved rev_history = Some { difficulty; battle; rng; rev_history } in
-      let rec load_previous rev_history = function
+      let rec load previous rev_history = function
         | [] ->
             begin match phase with
             | Finished _ -> None
