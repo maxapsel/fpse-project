@@ -443,18 +443,12 @@ let move (catalog : t) (id : Types.move_id) : move option =
 let item (catalog : t) (id : Types.item_id) : item option =
   List.assoc_opt id catalog.items_by_id
 
-let trainer (_ : t) (_ : Types.trainer_id) : trainer option =
+let trainer (catalog : t) (id : Types.trainer_id) : trainer option =
   List.assoc_opt id catalog.trainers_by_id
 
-let all_species (_ : t) : species list = 
-  List.map snd catalog.species_by_id
-let all_moves (_ : t) : move list = failwith "unimplemented"
+let all_species (catalog : t) : species list = List.map snd catalog.species_by_id
 let all_items (catalog : t) : item list = List.map snd catalog.items_by_id
-let all_trainers (_ : t) : trainer list = 
-  List.map snd catalog.trainers_by_id
-
-let search_species (_ : t) ~name_query:(_ : string) : species list =
-  failwith "unimplemented"
+let all_trainers (catalog : t) : trainer list = List.map snd catalog.trainers_by_id
 
 type type_multiplier = TypeMultiplier of float
 

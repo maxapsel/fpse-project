@@ -113,17 +113,11 @@ val trainer : t -> Types.trainer_id -> trainer option
 val all_species : t -> species list
 (** Return all species in the catalog. *)
 
-val all_moves : t -> move list
-(** Return all moves in the catalog. *)
-
 val all_items : t -> item list
 (** Return all items in the catalog. *)
 
 val all_trainers : t -> trainer list
 (** Return all trainers in the catalog. *)
-
-val search_species : t -> name_query:string -> species list
-(** Search for species by name. *)
 
 type type_multiplier =
   | TypeMultiplier of float
