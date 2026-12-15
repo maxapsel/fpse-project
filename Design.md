@@ -26,6 +26,9 @@ Running this test with `dune exec demo/dream/main.exe` yields:
 
 ![Dream screenshot](./demo/dream/dream_success.png)
 
+The Dream web server and API routes are implemented in
+[`web/main.ml`](./web/main.ml).
+
 ## 4. MLI Files
 
 - [Common identifiers and types](./src/types.mli)
@@ -39,7 +42,6 @@ Running this test with `dune exec demo/dream/main.exe` yields:
 - [Game set-up flow](./src/setup.mli)
 - [Playable session](./src/game.mli)
 - [Persistent saved games](./src/save.mli)
-- [Browser and API integration](./src/server.mli)
 
 ## 5. Implementation Plan
 

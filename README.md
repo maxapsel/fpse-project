@@ -135,6 +135,11 @@ test/search_test.ml runs it on a dice game to show it works without Pokémon.
     as a chance event (90% of the weight on attacks) and judges forced
     replacements by the round after.
 - Terminal demo: a full battle against Easy AI.
+- Team optimizer (`optimizer.ml`) recommends teams against a selected opponent.
+- Game setup and session management (`setup.ml`, `game.ml`).
+- Saving and loading battles (`save.ml`).
+- Dream web server (`web/main.ml`) serves the browser interface and
+  handles API requests for team recommendations, battles and saves.
 
 ### Not done yet (Done by Presentation)
 
@@ -146,9 +151,6 @@ test/search_test.ml runs it on a dice game to show it works without Pokémon.
   `search_species`.
 - Saving and loading: the JSON functions (`Team.to_json`/`of_json`,
   `Battle.to_json`/`of_json`, `Rng.encode`/`decode`).
-- Team optimizer (`optimizer.ml`), game setup and session
-  (`setup.ml`, `game.ml`), saves (`save.ml`) and the Dream web server
-  (`server.ml`): their interfaces are written but they are not built yet.
 - Full Gen 1 data: the starter data has 8 species.
 - `.opam` file: for the final submission.
 - UI: based on figma presentation
