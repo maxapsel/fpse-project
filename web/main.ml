@@ -3,7 +3,7 @@ open Lwt.Syntax
 module Json = Yojson.Safe
 
 let env key default = Option.value ~default (Sys.getenv_opt key)
-let data_dir = env "POKELAB_DATA" "data/starter"
+let data_dir = env "POKELAB_DATA" "data/full"
 let save_dir = Save.SaveDirectory (env "POKELAB_SAVES" "web/saves")
 let public_dir = "web/public"
 

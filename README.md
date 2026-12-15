@@ -29,7 +29,7 @@ Dream executable in [`web/`](./web) connects it to the existing Pokélab library
   it, including turn history and random state. A new save replaces the last
   one. Unsaved turns are lost when you refresh the page.
 
-The starter CSVs supply temporary game data. The interface uses the artwork
+The web app loads the [full catalog](./data/full/README.md) by default. The interface uses the artwork
 from the supplied Figma design and shows initials for missing portraits.
 To use another catalog, set `POKELAB_DATA` to a directory containing the five
 CSVs in the [starter format](./data/starter/README.md) and restart the server.
@@ -37,7 +37,7 @@ Use separate save directories for incompatible catalogs.
 
 | Environment variable | Default |
 |---|---|
-| `POKELAB_DATA` | `data/starter` |
+| `POKELAB_DATA` | `data/full` |
 | `POKELAB_SAVES` | `web/saves` (stores `latest.json`) |
 | `PORT` | `8080` on the loopback interface |
 
@@ -97,6 +97,7 @@ uncovered code is functions that are declared but not written yet (will be highe
 | `demo/dream/` | Dream setup check from the proposal. |
 | `test/` | OUnit2 test suites, one executable per suite. |
 | `data/starter/` | Starter game data as CSV: 8 species, 15 moves, 10 items, 2 trainers. |
+| `data/full/` | Web catalog with 151 species, four moves per species, 14 items, and the existing two trainer presets. |
 
 ### The search library
 

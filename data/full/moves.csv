@@ -1,0 +1,50 @@
+move_id,name,element,kind,power,accuracy,max_pp,priority,effect,target,ailment,chance
+tackle,Tackle,normal,physical,40,1,35,0,,,,
+strength,Strength,normal,physical,80,1,15,0,,,,
+body-slam,Body Slam,normal,physical,85,1,15,0,inflict,foe,paralysis,0.3
+double-edge,Double-Edge,normal,physical,120,1,15,0,,,,
+razor-leaf,Razor Leaf,grass,physical,55,0.95,25,0,,,,
+sleep-powder,Sleep Powder,grass,status,,0.75,15,0,inflict,foe,sleep,1
+flamethrower,Flamethrower,fire,special,90,1,15,0,inflict,foe,burn,0.1
+ember,Ember,fire,special,40,1,25,0,inflict,foe,burn,0.1
+surf,Surf,water,special,90,1,15,0,,,,
+ice-beam,Ice Beam,ice,special,90,1,10,0,inflict,foe,freeze,0.1
+quick-attack,Quick Attack,normal,physical,40,1,30,1,,,,
+thunderbolt,Thunderbolt,electric,special,90,1,15,0,inflict,foe,paralysis,0.1
+thunder-wave,Thunder Wave,electric,status,,0.9,20,0,inflict,foe,paralysis,1
+psychic,Psychic,psychic,special,90,1,10,0,,,,
+hypnosis,Hypnosis,psychic,status,,0.6,20,0,inflict,foe,sleep,1
+cut,Cut,normal,physical,50,0.95,30,0,,,,
+wing-attack,Wing Attack,flying,physical,60,1.0,35,0,,,,
+slam,Slam,normal,physical,80,0.75,20,0,,,,
+vine-whip,Vine Whip,grass,physical,45,1.0,25,0,,,,
+mega-kick,Mega Kick,normal,physical,120,0.75,5,0,,,,
+take-down,Take Down,normal,physical,90,0.85,20,0,,,,
+poison-sting,Poison Sting,poison,physical,15,1.0,35,0,,,,
+bite,Bite,normal,physical,60,1.0,25,0,,,,
+acid,Acid,poison,special,40,1.0,30,0,,,,
+hydro-pump,Hydro Pump,water,special,110,0.8,5,0,,,,
+blizzard,Blizzard,ice,special,110,0.7,5,0,,,,
+psybeam,Psybeam,psychic,special,65,1.0,20,0,,,,
+bubble-beam,Bubble Beam,water,special,65,1.0,20,0,,,,
+peck,Peck,flying,physical,35,1.0,35,0,,,,
+drill-peck,Drill Peck,flying,physical,80,1.0,20,0,,,,
+submission,Submission,fighting,physical,80,0.8,20,0,,,,
+thunder-shock,Thunder Shock,electric,special,40,1.0,30,0,,,,
+thunder,Thunder,electric,special,110,0.7,10,0,,,,
+rock-throw,Rock Throw,rock,physical,50,0.9,15,0,,,,
+earthquake,Earthquake,ground,physical,100,1.0,10,0,,,,
+confusion,Confusion,psychic,special,50,1.0,25,0,,,,
+egg-bomb,Egg Bomb,normal,physical,100,0.75,10,0,,,,
+lick,Lick,ghost,physical,30,1.0,30,0,,,,
+sludge,Sludge,poison,special,65,1.0,20,0,,,,
+fire-blast,Fire Blast,fire,special,110,0.85,5,0,,,,
+swift,Swift,normal,special,60,,20,0,,,,
+leech-life,Leech Life,bug,physical,80,1.0,10,0,,,,
+crabhammer,Crabhammer,water,physical,100,0.9,10,0,,,,
+rock-slide,Rock Slide,rock,physical,75,0.9,10,0,,,,
+tri-attack,Tri Attack,normal,special,80,1.0,10,0,,,,
+practice-jab,Practice Jab,normal,physical,35,1,35,0,,,,
+practice-swipe,Practice Swipe,normal,physical,50,1,25,0,,,,
+practice-charge,Practice Charge,normal,physical,75,0.85,15,0,,,,
+practice-dash,Practice Dash,normal,physical,30,1,25,1,,,,
