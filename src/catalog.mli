@@ -90,8 +90,8 @@ type species = {
 type trainer = {
   trainer_id : Types.trainer_id;
   trainer_name : string;
-  roster : Types.species_id Types.team_slots;
-  bag : Types.item_id Types.bag_slots;
+  roster : Types.species_id Team_slots.Roster.t;
+  bag : Types.item_id Team_slots.Bag.t;
 }
 (** A trainer in the game. *)
 

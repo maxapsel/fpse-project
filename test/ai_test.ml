@@ -97,7 +97,9 @@ let test_easy_replacement _ =
   match (choose Easy battle).choice with
   | Chosen_replacement slot ->
       assert_bool "a benched slot"
-        (List.mem slot (Battle.legal_replacements battle ~side:Opponent))
+        (List.exists
+           (Team.Roster.equal_slot slot)
+           (Battle.legal_replacements battle ~side:Opponent))
   | choice ->
       assert_failure ("expected a replacement, got " ^ string_of_choice choice)
 
@@ -155,7 +157,9 @@ let test_medium_replacement _ =
   match (choose Medium battle).choice with
   | Chosen_replacement slot ->
       assert_bool "a benched slot"
-        (List.mem slot (Battle.legal_replacements battle ~side:Opponent))
+        (List.exists
+           (Team.Roster.equal_slot slot)
+           (Battle.legal_replacements battle ~side:Opponent))
   | choice ->
       assert_failure ("expected a replacement, got " ^ string_of_choice choice)
 

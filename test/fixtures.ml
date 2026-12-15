@@ -74,37 +74,26 @@ let catalog_with ~replacing =
   get_ok "Could not load the modified catalog"
     (Catalog.load_csv (files_in (starter_copy ~replacing)))
 
-let roster a b c d e f =
-  {
-    member1 = SpeciesID a;
-    member2 = SpeciesID b;
-    member3 = SpeciesID c;
-    member4 = SpeciesID d;
-    member5 = SpeciesID e;
-    member6 = SpeciesID f;
-  }
+(* Slot numbers in tests use the same 1-based numbering as the UI. *)
+let team_slot n = Option.get (Team.Roster.of_int n)
+let bag_slot n = Option.get (Team.Bag.of_int n)
+
+let roster ids =
+  List.map (fun id -> SpeciesID id) ids |> Team.Roster.of_list |> Option.get
+
+let bag ids =
+  List.map (fun id -> ItemID id) ids |> Team.Bag.of_list |> Option.get
 
 let default_bag =
-  {
-    item1 = ItemID "potion";
-    item2 = ItemID "super-potion";
-    item3 = ItemID "revive";
-    item4 = ItemID "ether";
-    item5 = ItemID "antidote";
-    item6 = ItemID "awakening";
-  }
+  bag [ "potion"; "super-potion"; "revive"; "ether"; "antidote"; "awakening" ]
 
 (* A team led by [lead]; the other five slots hold the remaining starter
    species in a fixed order. *)
 let team ?(catalog = catalog) ?(bag = default_bag) lead =
   let others = [ 3; 6; 9; 25; 54; 59; 94; 143 ] |> List.filter (( <> ) lead) in
-  let pick index = List.nth others index in
+  let bench = List.init (Team.Roster.size - 1) (List.nth others) in
   get_ok "Could not create a test team"
-    (Team.create catalog
-       {
-         roster = roster lead (pick 0) (pick 1) (pick 2) (pick 3) (pick 4);
-         bag;
-       })
+    (Team.create catalog { roster = roster (lead :: bench); bag })
 
 let battle ?(catalog = catalog) player_lead opponent_lead =
   Battle.create catalog
@@ -129,16 +118,7 @@ let set_condition condition battle side =
 let faint_all battle side =
   let team = Battle.team_for battle side in
   let faint (pokemon : Battle.combatant) = { pokemon with current_hp = HP 0 } in
-  let members =
-    {
-      member1 = faint team.members.member1;
-      member2 = faint team.members.member2;
-      member3 = faint team.members.member3;
-      member4 = faint team.members.member4;
-      member5 = faint team.members.member5;
-      member6 = faint team.members.member6;
-    }
-  in
+  let members = Team.Roster.map faint team.members in
   Battle.with_team battle side { team with members }
 
 let total_probability outcomes =
@@ -150,21 +130,10 @@ let close ?(epsilon = 1e-9) a b = Float.abs (a -. b) < epsilon
 
 let string_of_side = function Player -> "Player" | Opponent -> "Opponent"
 
-let string_of_team_slot = function
-  | TeamSlot1 -> "TeamSlot1"
-  | TeamSlot2 -> "TeamSlot2"
-  | TeamSlot3 -> "TeamSlot3"
-  | TeamSlot4 -> "TeamSlot4"
-  | TeamSlot5 -> "TeamSlot5"
-  | TeamSlot6 -> "TeamSlot6"
+let string_of_team_slot slot =
+  Printf.sprintf "TeamSlot%d" (Team.Roster.to_int slot)
 
-let string_of_bag_slot = function
-  | BagSlot1 -> "BagSlot1"
-  | BagSlot2 -> "BagSlot2"
-  | BagSlot3 -> "BagSlot3"
-  | BagSlot4 -> "BagSlot4"
-  | BagSlot5 -> "BagSlot5"
-  | BagSlot6 -> "BagSlot6"
+let string_of_bag_slot slot = Printf.sprintf "BagSlot%d" (Team.Bag.to_int slot)
 
 let string_of_move_slot = function
   | MoveSlot1 -> "MoveSlot1"

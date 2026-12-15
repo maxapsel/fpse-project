@@ -1,7 +1,7 @@
 type choice =
   | No_action_required
   | Chosen_action of Battle.action
-  | Chosen_replacement of Types.team_slot
+  | Chosen_replacement of Team.Roster.slot
 
 type error =
   | Search_failed of Search.error
@@ -39,11 +39,9 @@ let combatant_value (pokemon : Battle.combatant) =
     -. condition_penalty pokemon.condition
 
 let team_value (team : Battle.team_view) =
-  let { Types.member1; member2; member3; member4; member5; member6 } =
-    team.members
-  in
-  [ member1; member2; member3; member4; member5; member6 ]
-  |> List.fold_left (fun total pokemon -> total +. combatant_value pokemon) 0.
+  Team.Roster.fold_left
+    (fun total pokemon -> total +. combatant_value pokemon)
+    0. team.members
 
 let evaluate battle =
   let view = Battle.view battle in
@@ -64,7 +62,7 @@ exception Model_failed of Battle.action_error
 
 module Battle_model = struct
   type state = Battle.t
-  type action = Act of Battle.action | Replace of Types.team_slot
+  type action = Act of Battle.action | Replace of Team.Roster.slot
   type key = Battle.battle_view
 
   let key = Battle.view
@@ -118,7 +116,7 @@ module Battle_model = struct
         |> List.map
              (fun
                ({ outcome = replacement_slot; probability = chance } :
-                 Types.team_slot Types.weighted_outcome)
+                 Team.Roster.slot Types.weighted_outcome)
              ->
                let resolution =
                  get (Battle.replace battle ~side:Player ~replacement_slot)

@@ -6,6 +6,7 @@
   battle_status_test
   catalog_test
   team_test
+  team_slots_test
   rng_test
   search_test
   ai_test
@@ -34,6 +35,7 @@
     (run %{exe:battle_status_test.exe})
     (run %{exe:catalog_test.exe})
     (run %{exe:team_test.exe})
+    (run %{exe:team_slots_test.exe})
     (run %{exe:rng_test.exe})
     (run %{exe:search_test.exe})
     (run %{exe:ai_test.exe})

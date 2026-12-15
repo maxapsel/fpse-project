@@ -24,9 +24,9 @@ type bag_entry =
           already used. *)
 
 type team_view = {
-  members : combatant Types.team_slots;
-  active_pokemon : Types.team_slot;
-  bag : bag_entry Types.bag_slots;
+  members : combatant Team.Roster.t;
+  active_pokemon : Team.Roster.slot;
+  bag : bag_entry Team.Bag.t;
 }
 (** A view of a team in the battle, including its members, active Pokémon, and
     item bag. *)
@@ -58,16 +58,16 @@ type battle_view = {
 (** A view of the current state of the battle. *)
 
 type item_target =
-  | Pokemon_target of Types.team_slot
+  | Pokemon_target of Team.Roster.slot
   | Move_target of {
-      pokemon_slot : Types.team_slot;
+      pokemon_slot : Team.Roster.slot;
       move_slot : Types.move_slot;
     }  (** The target of an item use. *)
 
 type action =
   | Use_move of Types.move_slot
-  | Switch_to of Types.team_slot
-  | Use_item of { bag_slot : Types.bag_slot; target : item_target }
+  | Switch_to of Team.Roster.slot
+  | Use_item of { bag_slot : Team.Bag.slot; target : item_target }
   | Use_struggle  (** The possible actions a player can take in the battle. *)
 
 type used_move =
@@ -80,27 +80,27 @@ type skip_reason =
   | Fast_asleep
   | User_fainted  (** The reason an action is skipped in the battle. *)
 
+type pokemon_ref = { side : Types.side; slot : Team.Roster.slot }
+(** A reference to a specific Pokémon in the battle. *)
+
 type event =
-  | Move_used of { user : Types.pokemon_ref; move : used_move }
-  | Move_missed of { user : Types.pokemon_ref; move : used_move }
-  | HP_changed of { pokemon : Types.pokemon_ref; new_hp : Types.hp }
-  | Condition_changed of {
-      pokemon : Types.pokemon_ref;
-      new_condition : condition;
-    }
+  | Move_used of { user : pokemon_ref; move : used_move }
+  | Move_missed of { user : pokemon_ref; move : used_move }
+  | HP_changed of { pokemon : pokemon_ref; new_hp : Types.hp }
+  | Condition_changed of { pokemon : pokemon_ref; new_condition : condition }
   | Pokemon_switched of {
       side : Types.side;
-      from_slot : Types.team_slot;
-      to_slot : Types.team_slot;
+      from_slot : Team.Roster.slot;
+      to_slot : Team.Roster.slot;
     }
   | Item_used of {
       user_side : Types.side;
-      bag_slot : Types.bag_slot;
+      bag_slot : Team.Bag.slot;
       item : Types.item_id;
       target : item_target;
     }
-  | Action_skipped of { pokemon : Types.pokemon_ref; reason : skip_reason }
-  | Pokemon_fainted of Types.pokemon_ref
+  | Action_skipped of { pokemon : pokemon_ref; reason : skip_reason }
+  | Pokemon_fainted of pokemon_ref
   | Battle_ended of outcome  (** The events that can occur in the battle. *)
 
 type round_actions = { player_action : action; opponent_action : action }
@@ -112,7 +112,7 @@ type resolution = { resulting_battle : t; events : event list }
 type action_error =
   | Wrong_phase of { actual_phase : phase }
   | Illegal_action of { side : Types.side; attempted : action }
-  | Illegal_replacement of { side : Types.side; slot : Types.team_slot }
+  | Illegal_replacement of { side : Types.side; slot : Team.Roster.slot }
       (** The possible errors that can occur when attempting an action in the
           battle. *)
 
@@ -135,7 +135,7 @@ val with_team : t -> Types.side -> team_view -> t
 val active : team_view -> combatant
 (** Return the active Pokémon for the given team view. *)
 
-val with_member : team_view -> Types.team_slot -> combatant -> team_view
+val with_member : team_view -> Team.Roster.slot -> combatant -> team_view
 (** Replace the Pokémon in the given team slot. *)
 
 val update_active : t -> Types.side -> (combatant -> combatant) -> t
@@ -145,7 +145,7 @@ val update_active : t -> Types.side -> (combatant -> combatant) -> t
 val fainted : combatant -> bool
 (** Return true if the given combatant has fainted (its current HP is 0). *)
 
-val bench : team_view -> Types.team_slot list
+val bench : team_view -> Team.Roster.slot list
 (** Return the list of bench slots for the given team view, in stable order. *)
 
 val catalog_move : t -> combatant -> Types.move_slot -> Catalog.move
@@ -164,7 +164,7 @@ val restore_hp : combatant -> int -> combatant option
 (** Restore HP up to the maximum. Return [None] if the Pokémon is fainted or its
     HP would stay the same. *)
 
-val available_item : t -> team_view -> Types.bag_slot -> Catalog.item option
+val available_item : t -> team_view -> Team.Bag.slot -> Catalog.item option
 (** Look up the item in the given bag slot if it is available. *)
 
 val item_update :
@@ -172,7 +172,7 @@ val item_update :
   team_view ->
   Catalog.item_effect ->
   item_target ->
-  (Types.team_slot * combatant) option
+  (Team.Roster.slot * combatant) option
 (** Return the affected slot and updated Pokémon if the item would have an
     effect. *)
 
@@ -183,15 +183,15 @@ val legal_actions : t -> side:Types.side -> action list
 (** Return legal actions in stable order, or [] when that side owes no such
     action. *)
 
-val legal_replacements : t -> side:Types.side -> Types.team_slot list
+val legal_replacements : t -> side:Types.side -> Team.Roster.slot list
 (** Return legal replacement slots in stable order, or [] when that side owes no
     such replacement. *)
 
-val switch : t -> Types.side -> Types.team_slot -> t * event list
+val switch : t -> Types.side -> Team.Roster.slot -> t * event list
 (** Perform a switch action for the given side, replacing the active Pokémon
     with the one in the specified slot. *)
 
-val pokemon_ref : t -> Types.side -> Types.pokemon_ref
+val pokemon_ref : t -> Types.side -> pokemon_ref
 (** Return a reference to the active Pokémon for the given side. *)
 
 val species_of : t -> combatant -> Catalog.species
@@ -279,8 +279,7 @@ val use_move :
   (t * event list) Types.weighted_outcome list
 (** Execute a catalog move with remaining PP after condition checks. *)
 
-val use_item :
-  t -> Types.side -> Types.bag_slot -> item_target -> t * event list
+val use_item : t -> Types.side -> Team.Bag.slot -> item_target -> t * event list
 (** Apply and consume an available item. Return the original battle and no
     events if the item is unavailable or has no applicable effect. *)
 
@@ -313,7 +312,7 @@ val round_outcomes :
 val replace :
   t ->
   side:Types.side ->
-  replacement_slot:Types.team_slot ->
+  replacement_slot:Team.Roster.slot ->
   (resolution, action_error) result
 (** Perform a replacement action for the given side, replacing the active
     Pokémon with the one in the specified slot. *)

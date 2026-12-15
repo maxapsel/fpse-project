@@ -19,12 +19,7 @@ type error =
   | Unknown_candidate of Types.species_id
   | Too_few_distinct_candidates of { available : int }
 
-let members team =
-  let open Types in
-  List.map
-    (fun slot -> Team.member team ~slot)
-    [ TeamSlot1; TeamSlot2; TeamSlot3; TeamSlot4; TeamSlot5; TeamSlot6 ]
-
+let members team = Team.Roster.to_list (Team.selection team).roster
 let count p xs = List.length (List.filter p xs)
 
 let lookup catalog id =
@@ -71,17 +66,14 @@ let utility ailments bag (item : Catalog.item) =
 let choose_bag catalog ailments =
   let items = Catalog.all_items catalog in
   let rec fill bag =
-    if List.length bag = 6 then bag
+    if List.length bag = Team.Bag.size then bag
     else
       let value = utility ailments bag in
       let better a b = if value a >= value b then a else b in
       let best = List.fold_left better (List.hd items) items in
       fill (best.item_id :: bag)
   in
-  match fill [] with
-  | [ item1; item2; item3; item4; item5; item6 ] ->
-      Types.{ item1; item2; item3; item4; item5; item6 }
-  | _ -> assert false
+  Option.get (Team.Bag.of_list (fill []))
 
 let hit (attacker, moves) (defender, _) =
   let open Catalog in
@@ -126,12 +118,13 @@ let score_coverage matchups roster =
     List.fold_left (fun total row -> total +. best row) 0. matchups
   in
   let offense = coverage fst and defense = coverage snd in
+  let foe_count = float_of_int (List.length matchups) in
   ( explain Offensive_coverage (10. *. offense)
       "Best attacks remove %.0f%% HP on average"
-      (100. *. offense /. 6.),
+      (100. *. offense /. foe_count),
     explain Defensive_coverage (10. *. defense)
       "Best defenders retain %.0f%% HP on average"
-      (100. *. defense /. 6.) )
+      (100. *. defense /. foe_count) )
 
 let score_weaknesses attacks allies =
   let shared attacking =
@@ -155,10 +148,11 @@ let score_speed foes allies =
       foes
   in
   let wins = List.fold_left (fun n ally -> n + faster ally) 0 allies in
+  let foe_count = List.length foes in
   explain Speed
-    (float_of_int wins /. 6.)
+    (float_of_int wins /. float_of_int foe_count)
     "Faster in %d of %d matchups" wins
-    (6 * List.length allies)
+    (foe_count * List.length allies)
 
 let score_roles allies =
   let open Catalog in
@@ -178,8 +172,7 @@ let score_roles allies =
     "%d of 4 combat roles covered" roles
 
 let score_bag catalog ailments bag =
-  let { Types.item1; item2; item3; item4; item5; item6 } = bag in
-  let items = [ item1; item2; item3; item4; item5; item6 ] in
+  let items = Team.Bag.to_list bag in
   let item id = Option.get (Catalog.item catalog id) in
   let rec item_score seen = function
     | [] -> 0.
@@ -239,7 +232,8 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
     | None ->
         let ids = List.sort_uniq compare ids in
         let available = List.length ids in
-        if available < 6 then Error (Too_few_distinct_candidates { available })
+        if available < Team.Roster.size then
+          Error (Too_few_distinct_candidates { available })
         else
           let assess, bag = prepare catalog ~against ids in
           let expand roster =
@@ -251,7 +245,7 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
           in
           let take n xs = List.of_seq (Seq.take n (List.to_seq xs)) in
           let rec search n beam =
-            if n = 6 then take 3 beam
+            if n = Team.Roster.size then take 3 beam
             else
               List.concat_map expand beam
               |> List.sort_uniq compare
@@ -260,15 +254,9 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
               |> take width |> List.map fst
               |> search (n + 1)
           in
-          let result = function
-            | [ member1; member2; member3; member4; member5; member6 ] as ids ->
-                let roster =
-                  Types.{ member1; member2; member3; member4; member5; member6 }
-                in
-                let team =
-                  Result.get_ok (Team.create catalog { roster; bag })
-                in
-                { team; assessment = assess ids bag }
-            | _ -> assert false
+          let result ids =
+            let roster = Option.get (Team.Roster.of_list ids) in
+            let team = Result.get_ok (Team.create catalog { roster; bag }) in
+            { team; assessment = assess ids bag }
           in
           Ok (List.map result (search 0 [ [] ]))

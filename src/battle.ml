@@ -12,9 +12,9 @@ type combatant = {
 type bag_entry = Available of Types.item_id | Used of Types.item_id
 
 type team_view = {
-  members : combatant Types.team_slots;
-  active_pokemon : Types.team_slot;
-  bag : bag_entry Types.bag_slots;
+  members : combatant Team.Roster.t;
+  active_pokemon : Team.Roster.slot;
+  bag : bag_entry Team.Bag.t;
 }
 
 type required_replacements =
@@ -40,42 +40,40 @@ type battle_view = {
 type t = { catalog : Catalog.t; state : battle_view }
 
 type item_target =
-  | Pokemon_target of Types.team_slot
+  | Pokemon_target of Team.Roster.slot
   | Move_target of {
-      pokemon_slot : Types.team_slot;
+      pokemon_slot : Team.Roster.slot;
       move_slot : Types.move_slot;
     }
 
 type action =
   | Use_move of Types.move_slot
-  | Switch_to of Types.team_slot
-  | Use_item of { bag_slot : Types.bag_slot; target : item_target }
+  | Switch_to of Team.Roster.slot
+  | Use_item of { bag_slot : Team.Bag.slot; target : item_target }
   | Use_struggle
 
 type used_move = Catalog_move of Types.move_id | Struggle_move
 type skip_reason = Frozen_solid | Fully_paralyzed | Fast_asleep | User_fainted
+type pokemon_ref = { side : Types.side; slot : Team.Roster.slot }
 
 type event =
-  | Move_used of { user : Types.pokemon_ref; move : used_move }
-  | Move_missed of { user : Types.pokemon_ref; move : used_move }
-  | HP_changed of { pokemon : Types.pokemon_ref; new_hp : Types.hp }
-  | Condition_changed of {
-      pokemon : Types.pokemon_ref;
-      new_condition : condition;
-    }
+  | Move_used of { user : pokemon_ref; move : used_move }
+  | Move_missed of { user : pokemon_ref; move : used_move }
+  | HP_changed of { pokemon : pokemon_ref; new_hp : Types.hp }
+  | Condition_changed of { pokemon : pokemon_ref; new_condition : condition }
   | Pokemon_switched of {
       side : Types.side;
-      from_slot : Types.team_slot;
-      to_slot : Types.team_slot;
+      from_slot : Team.Roster.slot;
+      to_slot : Team.Roster.slot;
     }
   | Item_used of {
       user_side : Types.side;
-      bag_slot : Types.bag_slot;
+      bag_slot : Team.Bag.slot;
       item : Types.item_id;
       target : item_target;
     }
-  | Action_skipped of { pokemon : Types.pokemon_ref; reason : skip_reason }
-  | Pokemon_fainted of Types.pokemon_ref
+  | Action_skipped of { pokemon : pokemon_ref; reason : skip_reason }
+  | Pokemon_fainted of pokemon_ref
   | Battle_ended of outcome
 
 type round_actions = { player_action : action; opponent_action : action }
@@ -84,7 +82,7 @@ type resolution = { resulting_battle : t; events : event list }
 type action_error =
   | Wrong_phase of { actual_phase : phase }
   | Illegal_action of { side : Types.side; attempted : action }
-  | Illegal_replacement of { side : Types.side; slot : Types.team_slot }
+  | Illegal_replacement of { side : Types.side; slot : Team.Roster.slot }
 
 let create catalog ~player ~opponent =
   let make_team team =
@@ -116,27 +114,9 @@ let create catalog ~player ~opponent =
     in
     let item slot = Available (Team.item team ~slot) in
     {
-      members =
-        Types.
-          {
-            member1 = member TeamSlot1;
-            member2 = member TeamSlot2;
-            member3 = member TeamSlot3;
-            member4 = member TeamSlot4;
-            member5 = member TeamSlot5;
-            member6 = member TeamSlot6;
-          };
-      active_pokemon = Types.TeamSlot1;
-      bag =
-        Types.
-          {
-            item1 = item BagSlot1;
-            item2 = item BagSlot2;
-            item3 = item BagSlot3;
-            item4 = item BagSlot4;
-            item5 = item BagSlot5;
-            item6 = item BagSlot6;
-          };
+      members = Team.Roster.init member;
+      active_pokemon = Team.Roster.first;
+      bag = Team.Bag.init item;
     }
   in
   {
@@ -168,19 +148,10 @@ let with_team battle side team =
   in
   { battle with state }
 
-let active team = Types.team_at team.members ~slot:team.active_pokemon
+let active team = Team.Roster.get team.members ~slot:team.active_pokemon
 
 let with_member team slot member =
-  let members =
-    match slot with
-    | Types.TeamSlot1 -> { team.members with member1 = member }
-    | Types.TeamSlot2 -> { team.members with member2 = member }
-    | Types.TeamSlot3 -> { team.members with member3 = member }
-    | Types.TeamSlot4 -> { team.members with member4 = member }
-    | Types.TeamSlot5 -> { team.members with member5 = member }
-    | Types.TeamSlot6 -> { team.members with member6 = member }
-  in
-  { team with members }
+  { team with members = Team.Roster.set team.members ~slot member }
 
 let update_active battle side update =
   let team = team_for battle side in
@@ -188,20 +159,13 @@ let update_active battle side update =
     (with_member team team.active_pokemon (update (active team)))
 
 let fainted combatant = combatant.current_hp = Types.HP 0
-
-let team_slots =
-  Types.[ TeamSlot1; TeamSlot2; TeamSlot3; TeamSlot4; TeamSlot5; TeamSlot6 ]
-
 let move_slots = Types.[ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
 
-let bag_slots =
-  Types.[ BagSlot1; BagSlot2; BagSlot3; BagSlot4; BagSlot5; BagSlot6 ]
-
 let bench team =
-  team_slots
+  Team.Roster.all
   |> List.filter (fun slot ->
-      slot <> team.active_pokemon
-      && not (fainted (Types.team_at team.members ~slot)))
+      (not (Team.Roster.equal_slot slot team.active_pokemon))
+      && not (fainted (Team.Roster.get team.members ~slot)))
 
 let catalog_move battle pokemon slot =
   let state = Types.move_at pokemon.moves ~slot in
@@ -236,7 +200,7 @@ let restore_hp pokemon amount =
       }
 
 let available_item battle team bag_slot =
-  match Types.bag_at team.bag ~slot:bag_slot with
+  match Team.Bag.get team.bag ~slot:bag_slot with
   | Available id -> Catalog.item battle.catalog id
   | Used _ -> None
 
@@ -245,7 +209,7 @@ let item_update battle team item_effect target =
     match target with
     | Pokemon_target slot | Move_target { pokemon_slot = slot; _ } -> slot
   in
-  let pokemon = Types.team_at team.members ~slot in
+  let pokemon = Team.Roster.get team.members ~slot in
   let updated =
     match (item_effect, target) with
     | Catalog.Restore_hp (Types.HP amount), Pokemon_target _ ->
@@ -272,12 +236,12 @@ let item_update battle team item_effect target =
   Option.map (fun updated -> (slot, updated)) updated
 
 let legal_items battle team =
-  bag_slots
+  Team.Bag.all
   |> List.concat_map (fun bag_slot ->
       match available_item battle team bag_slot with
       | None -> []
       | Some item ->
-          team_slots
+          Team.Roster.all
           |> List.concat_map (fun pokemon_slot ->
               let targets =
                 match item.item_effect with
@@ -328,7 +292,7 @@ let switch battle side to_slot =
     [ Pokemon_switched { side; from_slot; to_slot } ] )
 
 let pokemon_ref battle side =
-  Types.{ side; slot = (team_for battle side).active_pokemon }
+  { side; slot = (team_for battle side).active_pokemon }
 
 let species_of battle pokemon =
   Option.get (Catalog.species battle.catalog pokemon.species_id)
@@ -571,8 +535,8 @@ let use_item battle side bag_slot target =
   match update with
   | None -> (battle, [])
   | Some (item, slot, updated) ->
-      let pokemon = Types.{ side; slot } in
-      let original = Types.team_at team.members ~slot in
+      let pokemon = { side; slot } in
+      let original = Team.Roster.get team.members ~slot in
       let events =
         if original.current_hp <> updated.current_hp then
           [ HP_changed { pokemon; new_hp = updated.current_hp } ]
@@ -580,16 +544,7 @@ let use_item battle side bag_slot target =
           [ Condition_changed { pokemon; new_condition = updated.condition } ]
         else []
       in
-      let entry = Used item in
-      let bag =
-        match bag_slot with
-        | Types.BagSlot1 -> { team.bag with item1 = entry }
-        | Types.BagSlot2 -> { team.bag with item2 = entry }
-        | Types.BagSlot3 -> { team.bag with item3 = entry }
-        | Types.BagSlot4 -> { team.bag with item4 = entry }
-        | Types.BagSlot5 -> { team.bag with item5 = entry }
-        | Types.BagSlot6 -> { team.bag with item6 = entry }
-      in
+      let bag = Team.Bag.set team.bag ~slot:bag_slot (Used item) in
       ( with_team battle side { (with_member team slot updated) with bag },
         Item_used { user_side = side; bag_slot; item; target } :: events )
 
@@ -726,8 +681,12 @@ let replace battle ~side ~replacement_slot =
   | Choosing_actions | Finished _ ->
       Error (Wrong_phase { actual_phase = battle.state.phase })
   | Replacing _ ->
-      if not (List.mem replacement_slot (legal_replacements battle ~side)) then
-        Error (Illegal_replacement { side; slot = replacement_slot })
+      if
+        not
+          (List.exists
+             (Team.Roster.equal_slot replacement_slot)
+             (legal_replacements battle ~side))
+      then Error (Illegal_replacement { side; slot = replacement_slot })
       else
         let battle, events = switch battle side replacement_slot in
         let phase = replacement_phase battle in
@@ -747,10 +706,15 @@ let codec (choices : ('a * Yojson.Safe.t) list) =
   ( (fun value -> List.assoc value choices),
     fun json -> require (List.assoc_opt json inverse) )
 
-let slots values = codec (List.mapi (fun i slot -> (slot, `Int (i + 1))) values)
-let team_slot_json, team_slot = slots team_slots
-let bag_slot_json, bag_slot = slots bag_slots
-let move_slot_json, move_slot = slots move_slots
+let slot_codec to_int of_int =
+  ( (fun slot -> `Int (to_int slot)),
+    function `Int n -> require (of_int n) | _ -> raise Invalid_save )
+
+let team_slot_json, team_slot = slot_codec Team.Roster.to_int Team.Roster.of_int
+let bag_slot_json, bag_slot = slot_codec Team.Bag.to_int Team.Bag.of_int
+
+let move_slot_json, move_slot =
+  codec (List.mapi (fun i slot -> (slot, `Int (i + 1))) move_slots)
 
 let side_json, side =
   codec Types.[ (Player, `String "player"); (Opponent, `String "opponent") ]
@@ -785,17 +749,17 @@ let phase_json, phase =
 
 let to_json battle : Yojson.Safe.t =
   let team t =
-    let pokemon slot = Types.team_at t.members ~slot in
+    let pokemon slot = Team.Roster.get t.members ~slot in
     let species slot =
       let (Types.SpeciesID id) = (pokemon slot).species_id in
       `Int id
     in
     let item slot =
-      match Types.bag_at t.bag ~slot with
+      match Team.Bag.get t.bag ~slot with
       | Available (ItemID id) | Used (ItemID id) -> `String id
     in
     let used slot =
-      match Types.bag_at t.bag ~slot with
+      match Team.Bag.get t.bag ~slot with
       | Used _ -> Some (bag_slot_json slot)
       | Available _ -> None
     in
@@ -811,11 +775,11 @@ let to_json battle : Yojson.Safe.t =
     in
     `Assoc
       [
-        ("roster", `List (List.map species team_slots));
-        ("bag", `List (List.map item bag_slots));
+        ("roster", `List (List.map species Team.Roster.all));
+        ("bag", `List (List.map item Team.Bag.all));
         ("active", team_slot_json t.active_pokemon);
-        ("used", `List (List.filter_map used bag_slots));
-        ("members", `List (List.map member team_slots));
+        ("used", `List (List.filter_map used Team.Bag.all));
+        ("members", `List (List.map member Team.Roster.all));
       ]
   in
   let (Types.RoundNumber round) = battle.state.round_number in
@@ -831,28 +795,22 @@ let of_json catalog json =
   let open Yojson.Safe.Util in
   let initial data = require (Team.of_json catalog data) in
   let restore team data =
-    let used = member "used" data |> to_list |> List.map bag_slot in
-    if List.length used <> List.length (List.sort_uniq compare used) then
-      raise Invalid_save;
-    let item slot =
-      match Types.bag_at team.bag ~slot with
-      | Available id when List.mem slot used -> Used id
-      | entry -> entry
+    let mark_used bag json =
+      let slot = bag_slot json in
+      match Team.Bag.get bag ~slot with
+      | Available id -> Team.Bag.set bag ~slot (Used id)
+      | Used _ -> raise Invalid_save
     in
     let bag =
-      Types.
-        {
-          item1 = item BagSlot1;
-          item2 = item BagSlot2;
-          item3 = item BagSlot3;
-          item4 = item BagSlot4;
-          item5 = item BagSlot5;
-          item6 = item BagSlot6;
-        }
+      List.fold_left mark_used team.bag (member "used" data |> to_list)
     in
-    let restore_member team slot = function
+    let saved =
+      require (Team.Roster.of_list (member "members" data |> to_list))
+    in
+    let restore_member slot =
+      match Team.Roster.get saved ~slot with
       | `List [ `Int hp; status; `List pps ] when List.length pps = 4 ->
-          let pokemon = Types.team_at team.members ~slot in
+          let pokemon = Team.Roster.get team.members ~slot in
           if hp < 0 || Types.HP hp > pokemon.maximum_hp then raise Invalid_save;
           let pp p slot = function
             | `Int n
@@ -863,18 +821,15 @@ let of_json catalog json =
             | _ -> raise Invalid_save
           in
           let pokemon = List.fold_left2 pp pokemon move_slots pps in
-          with_member team slot
-            {
-              pokemon with
-              current_hp = Types.HP hp;
-              condition = condition status;
-            }
+          {
+            pokemon with
+            current_hp = Types.HP hp;
+            condition = condition status;
+          }
       | _ -> raise Invalid_save
     in
-    let members = member "members" data |> to_list in
-    if List.length members <> 6 then raise Invalid_save;
-    let team = List.fold_left2 restore_member team team_slots members in
-    { team with bag; active_pokemon = team_slot (member "active" data) }
+    let members = Team.Roster.init restore_member in
+    { members; bag; active_pokemon = team_slot (member "active" data) }
   in
   try
     let round = member "round" json |> to_int in
@@ -922,9 +877,7 @@ let skip_json, skip =
     ]
 
 let event_to_json event : Yojson.Safe.t =
-  let pokemon { Types.side; slot } =
-    `List [ side_json side; team_slot_json slot ]
-  in
+  let pokemon { side; slot } = `List [ side_json side; team_slot_json slot ] in
   let used_move = function
     | Catalog_move (MoveID id) -> `String id
     | Struggle_move -> `Null
@@ -968,11 +921,11 @@ let event_to_json event : Yojson.Safe.t =
 
 let event_of_json battle json =
   let pokemon = function
-    | `List [ s; slot ] -> { Types.side = side s; slot = team_slot slot }
+    | `List [ s; slot ] -> { side = side s; slot = team_slot slot }
     | _ -> raise Invalid_save
   in
-  let member { Types.side; slot } =
-    Types.team_at (team_for battle side).members ~slot
+  let member { side; slot } =
+    Team.Roster.get (team_for battle side).members ~slot
   in
   let used_move user = function
     | `Null -> Struggle_move
@@ -1017,7 +970,7 @@ let event_of_json battle json =
         and bag_slot = bag_slot b
         and item = Types.ItemID id in
         if
-          Types.bag_at (team_for battle user_side).bag ~slot:bag_slot
+          Team.Bag.get (team_for battle user_side).bag ~slot:bag_slot
           <> Used item
         then None
         else

@@ -45,61 +45,9 @@ type move_id = MoveID of string
 type item_id = ItemID of string
 type trainer_id = TrainerID of string
 
-type team_slot =
-  | TeamSlot1
-  | TeamSlot2
-  | TeamSlot3
-  | TeamSlot4
-  | TeamSlot5
-  | TeamSlot6
-
-type bag_slot =
-  | BagSlot1
-  | BagSlot2
-  | BagSlot3
-  | BagSlot4
-  | BagSlot5
-  | BagSlot6
-
 type move_slot = MoveSlot1 | MoveSlot2 | MoveSlot3 | MoveSlot4
 
-type 'a team_slots = {
-  member1 : 'a;
-  member2 : 'a;
-  member3 : 'a;
-  member4 : 'a;
-  member5 : 'a;
-  member6 : 'a;
-}
-
-type 'a bag_slots = {
-  item1 : 'a;
-  item2 : 'a;
-  item3 : 'a;
-  item4 : 'a;
-  item5 : 'a;
-  item6 : 'a;
-}
-
 type 'a move_slots = { move1 : 'a; move2 : 'a; move3 : 'a; move4 : 'a }
-
-let team_at (team : 'a team_slots) ~(slot : team_slot) : 'a =
-  match slot with
-  | TeamSlot1 -> team.member1
-  | TeamSlot2 -> team.member2
-  | TeamSlot3 -> team.member3
-  | TeamSlot4 -> team.member4
-  | TeamSlot5 -> team.member5
-  | TeamSlot6 -> team.member6
-
-let bag_at (bag : 'a bag_slots) ~(slot : bag_slot) : 'a =
-  match slot with
-  | BagSlot1 -> bag.item1
-  | BagSlot2 -> bag.item2
-  | BagSlot3 -> bag.item3
-  | BagSlot4 -> bag.item4
-  | BagSlot5 -> bag.item5
-  | BagSlot6 -> bag.item6
 
 let move_at (moves : 'a move_slots) ~(slot : move_slot) : 'a =
   match slot with
@@ -108,7 +56,6 @@ let move_at (moves : 'a move_slots) ~(slot : move_slot) : 'a =
   | MoveSlot3 -> moves.move3
   | MoveSlot4 -> moves.move4
 
-type pokemon_ref = { side : side; slot : team_slot }
 type hp = HP of int
 type pp = PP of int
 type attack = Attack of int

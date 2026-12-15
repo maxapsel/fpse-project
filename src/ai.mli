@@ -1,7 +1,7 @@
 type choice =
   | No_action_required
   | Chosen_action of Battle.action
-  | Chosen_replacement of Types.team_slot  (** A choice made by the AI. *)
+  | Chosen_replacement of Team.Roster.slot  (** A choice made by the AI. *)
 
 type error =
   | Search_failed of Search.error

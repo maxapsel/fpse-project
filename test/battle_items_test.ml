@@ -2,6 +2,7 @@ open Pokelab
 open Types
 open Battle
 open OUnit2
+open Fixtures
 
 let check = assert_bool
 
@@ -25,25 +26,9 @@ let catalog =
   | Error _ -> failwith "Could not load the starter catalog"
 
 let team first second first_item =
-  let roster =
-    {
-      member1 = SpeciesID first;
-      member2 = SpeciesID second;
-      member3 = SpeciesID 9;
-      member4 = SpeciesID 143;
-      member5 = SpeciesID 54;
-      member6 = SpeciesID 94;
-    }
-  in
+  let roster = roster [ first; second; 9; 143; 54; 94 ] in
   let bag =
-    {
-      item1 = ItemID first_item;
-      item2 = ItemID "potion";
-      item3 = ItemID "revive";
-      item4 = ItemID "ether";
-      item5 = ItemID "ether";
-      item6 = ItemID "super-potion";
-    }
+    bag [ first_item; "potion"; "revive"; "ether"; "ether"; "super-potion" ]
   in
   match Team.create catalog { roster; bag } with
   | Ok team -> team
@@ -54,13 +39,16 @@ let battle ?(tie = false) ?(first_item = "potion") () =
   let opponent = team (if tie then 3 else 25) 59 "potion" in
   Battle.create catalog ~player ~opponent
 
-let member battle side slot = team_at (team_for battle side).members ~slot
-let bag_entry battle slot = bag_at (team_for battle Player).bag ~slot
+let member battle side slot =
+  Team.Roster.get (team_for battle side).members ~slot
+
+let bag_entry battle slot = Team.Bag.get (team_for battle Player).bag ~slot
+let reserve_slot = team_slot 2
 
 let update_reserve battle update =
   let team = team_for battle Player in
-  let members = { team.members with member2 = update team.members.member2 } in
-  with_team battle Player { team with members }
+  let reserve = Team.Roster.get team.members ~slot:reserve_slot in
+  with_team battle Player (with_member team reserve_slot (update reserve))
 
 let set_reserve_hp battle hp =
   update_reserve battle (fun pokemon -> { pokemon with current_hp = HP hp })
@@ -75,11 +63,12 @@ let reserve_move_item bag_slot =
   Use_item
     {
       bag_slot;
-      target = Move_target { pokemon_slot = TeamSlot2; move_slot = MoveSlot1 };
+      target =
+        Move_target { pokemon_slot = reserve_slot; move_slot = MoveSlot1 };
     }
 
-let switch_reply = Switch_to TeamSlot2
-let other_switch_reply = Switch_to TeamSlot3
+let switch_reply = Switch_to reserve_slot
+let other_switch_reply = Switch_to (team_slot 3)
 
 let outcomes battle player_action opponent_action =
   match round_outcomes battle { player_action; opponent_action } with
@@ -104,41 +93,41 @@ let rejects battle player_action =
 
 let test_hp_items () =
   let initial = battle () in
-  let potion = pokemon_item BagSlot1 TeamSlot2 in
+  let potion = pokemon_item Team.Bag.first reserve_slot in
   rejects initial potion;
   rejects (set_reserve_hp initial 0) potion;
   let wounded = set_reserve_hp initial 100 in
-  rejects wounded (reserve_move_item BagSlot1);
+  rejects wounded (reserve_move_item Team.Bag.first);
   let { resulting_battle = healed; events } =
     resolve wounded potion switch_reply
   in
   (match events with
   | Pokemon_switched { side = Opponent; _ } :: _ -> ()
   | _ -> failwith "Switch must resolve before the potion");
-  let target = Pokemon_target TeamSlot2 in
+  let target = Pokemon_target reserve_slot in
   let potion_event =
     Item_used
       {
         user_side = Player;
-        bag_slot = BagSlot1;
+        bag_slot = Team.Bag.first;
         item = ItemID "potion";
         target;
       }
   in
   let hp_event =
     HP_changed
-      { pokemon = { side = Player; slot = TeamSlot2 }; new_hp = HP 120 }
+      { pokemon = { side = Player; slot = reserve_slot }; new_hp = HP 120 }
   in
   check "Potion events should identify its slot and target"
     (List.mem potion_event events && List.mem hp_event events);
   check "Only the used bag slot should be consumed"
-    (bag_entry healed BagSlot1 = Used (ItemID "potion")
-    && bag_entry healed BagSlot2 = Available (ItemID "potion"));
+    (bag_entry healed Team.Bag.first = Used (ItemID "potion")
+    && bag_entry healed (bag_slot 2) = Available (ItemID "potion"));
   check "Healing should restore 20 HP and preserve the previous battle"
-    ((member healed Player TeamSlot2).current_hp = HP 120
-    && (member wounded Player TeamSlot2).current_hp = HP 100);
+    ((member healed Player reserve_slot).current_hp = HP 120
+    && (member wounded Player reserve_slot).current_hp = HP 100);
   rejects healed potion;
-  let super_potion = pokemon_item BagSlot6 TeamSlot2 in
+  let super_potion = pokemon_item (bag_slot 6) reserve_slot in
   let deep_wound = set_reserve_hp healed 40 in
   let amount =
     (resolve deep_wound super_potion other_switch_reply).resulting_battle
@@ -147,11 +136,13 @@ let test_hp_items () =
     (resolve healed super_potion other_switch_reply).resulting_battle
   in
   check "Super Potion should restore its catalog amount up to maximum HP"
-    ((member amount Player TeamSlot2).current_hp = HP 90
-    && (member capped Player TeamSlot2).current_hp = HP 138);
+    ((member amount Player reserve_slot).current_hp = HP 90
+    && (member capped Player reserve_slot).current_hp = HP 138);
   let near_fainting = set_active_hp initial Player 1 in
   let { events; _ } =
-    resolve near_fainting (pokemon_item BagSlot1 TeamSlot1) (Use_move MoveSlot3)
+    resolve near_fainting
+      (pokemon_item Team.Bag.first Team.Roster.first)
+      (Use_move MoveSlot3)
   in
   let actions =
     List.filter
@@ -171,7 +162,7 @@ let test_item_speed () =
     let initial = battle ~tie () in
     set_active_hp (set_active_hp initial Player 70) Opponent 70
   in
-  let potion = pokemon_item BagSlot1 TeamSlot1 in
+  let potion = pokemon_item Team.Bag.first Team.Roster.first in
   let use_order events =
     List.filter_map
       (function Item_used { user_side; _ } -> Some user_side | _ -> None)
@@ -185,7 +176,7 @@ let test_item_speed () =
   List.iter
     (fun side ->
       check "Each side should receive its own potion"
-        ((member resulting_battle side TeamSlot1).current_hp = HP 90))
+        ((member resulting_battle side Team.Roster.first).current_hp = HP 90))
     [ Player; Opponent ];
   let orders =
     outcomes (wounded ~tie:true) potion potion
@@ -198,7 +189,7 @@ let test_item_speed () =
 
 let test_revive () =
   let initial = battle () in
-  let revive = pokemon_item BagSlot3 TeamSlot2 in
+  let revive = pokemon_item (bag_slot 3) reserve_slot in
   rejects (set_reserve_hp initial 100) revive;
   let knocked_out =
     update_reserve initial (fun pokemon ->
@@ -210,7 +201,7 @@ let test_revive () =
         })
   in
   let revived = (resolve knocked_out revive switch_reply).resulting_battle in
-  let reserve = member revived Player TeamSlot2 in
+  let reserve = member revived Player reserve_slot in
   check "Revive should round half HP down and preserve the target's condition"
     (reserve.current_hp = HP 69 && reserve.condition = Some Burn);
   check "A revived Pokémon should be available to switch in"
@@ -223,32 +214,32 @@ let test_revive () =
     (resolve one_hp_maximum revive switch_reply).resulting_battle
   in
   check "A positive revival fraction must restore at least one HP"
-    ((member recovered Player TeamSlot2).current_hp = HP 1)
+    ((member recovered Player reserve_slot).current_hp = HP 1)
 
 let test_ether () =
   let initial = battle () in
-  rejects initial (reserve_move_item BagSlot4);
+  rejects initial (reserve_move_item (bag_slot 4));
   let depleted =
     update_reserve initial (fun pokemon ->
         let move1 = { pokemon.moves.move1 with remaining_pp = PP 13 } in
         { pokemon with current_hp = HP 0; moves = { pokemon.moves with move1 } })
   in
-  rejects depleted (pokemon_item BagSlot4 TeamSlot2);
+  rejects depleted (pokemon_item (bag_slot 4) reserve_slot);
   let restored =
-    (resolve depleted (reserve_move_item BagSlot4) switch_reply)
+    (resolve depleted (reserve_move_item (bag_slot 4)) switch_reply)
       .resulting_battle
   in
-  let reserve = member restored Player TeamSlot2 in
+  let reserve = member restored Player reserve_slot in
   check "Ether should restore PP to the selected move on a fainted Pokémon"
     (reserve.moves.move1.remaining_pp = PP 23
-    && reserve.moves.move2 = (member depleted Player TeamSlot2).moves.move2
+    && reserve.moves.move2 = (member depleted Player reserve_slot).moves.move2
     && reserve.current_hp = HP 0);
   let repeated =
-    (resolve restored (reserve_move_item BagSlot5) other_switch_reply)
+    (resolve restored (reserve_move_item (bag_slot 5)) other_switch_reply)
       .resulting_battle
   in
   check "Ether should cap restoration at the selected move's maximum PP"
-    ((member repeated Player TeamSlot2).moves.move1.remaining_pp = PP 25)
+    ((member repeated Player reserve_slot).moves.move1.remaining_pp = PP 25)
 
 let test_cures () =
   let cures =
@@ -268,7 +259,7 @@ let test_cures () =
         update_active initial Player (fun pokemon ->
             { pokemon with condition = Some Freeze })
       in
-      let action = pokemon_item BagSlot1 TeamSlot2 in
+      let action = pokemon_item Team.Bag.first reserve_slot in
       rejects initial action;
       let wrong_condition =
         if condition = Some Drowsiness then Some Poisoned else Some Drowsiness
@@ -286,18 +277,19 @@ let test_cures () =
       let { resulting_battle; events } =
         resolve symptomatic action switch_reply
       in
-      let reserve = member resulting_battle Player TeamSlot2 in
+      let reserve = member resulting_battle Player reserve_slot in
       check
         "A dedicated cure should remove only the targeted condition, even on a \
          fainted target"
         (reserve.condition = None
         && reserve.current_hp = target_hp
-        && (member resulting_battle Player TeamSlot1).condition = Some Freeze);
+        && (member resulting_battle Player Team.Roster.first).condition
+           = Some Freeze);
       check "A cure should emit a condition change for the selected target"
         (List.mem
            (Condition_changed
               {
-                pokemon = { side = Player; slot = TeamSlot2 };
+                pokemon = { side = Player; slot = reserve_slot };
                 new_condition = None;
               })
            events))

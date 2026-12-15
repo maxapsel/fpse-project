@@ -7,7 +7,9 @@ open Types
 open OUnit2
 open Fixtures
 
-let player_lead = { side = Player; slot = TeamSlot1 }
+let player_lead : Battle.pokemon_ref =
+  { side = Player; slot = Team.Roster.first }
+
 let species id = Option.get (Catalog.species catalog (SpeciesID id))
 let string_of_hp_list = string_of_list string_of_int
 
@@ -35,8 +37,9 @@ let hp_fraction_tests =
 
 (* Team slots *)
 
-let all_team_slots =
-  [ TeamSlot1; TeamSlot2; TeamSlot3; TeamSlot4; TeamSlot5; TeamSlot6 ]
+let assert_team_slot expected actual =
+  assert_equal ~cmp:Team.Roster.equal_slot ~printer:string_of_team_slot expected
+    actual
 
 (* Replacing one member changes that slot and no other. *)
 let with_member_tests =
@@ -44,31 +47,32 @@ let with_member_tests =
     (fun slot ->
       "with_member " ^ string_of_team_slot slot >:: fun _ ->
       let team = Battle.team_for (battle 25 9) Player in
-      let hurt = { (team_at team.members ~slot) with current_hp = HP 1 } in
+      let hurt =
+        { (Team.Roster.get team.members ~slot) with current_hp = HP 1 }
+      in
       let updated = Battle.with_member team slot hurt in
       let hps team =
-        List.map
-          (fun slot -> hp_of (team_at team.Battle.members ~slot))
-          all_team_slots
+        Team.Roster.to_list team.Battle.members |> List.map hp_of
       in
       let expected =
         List.map2
-          (fun other hp -> if other = slot then 1 else hp)
-          all_team_slots (hps team)
+          (fun other hp -> if Team.Roster.equal_slot other slot then 1 else hp)
+          Team.Roster.all (hps team)
       in
       assert_equal ~printer:string_of_hp_list expected (hps updated))
-    all_team_slots
+    Team.Roster.all
 
 let test_bench_skips_active_and_fainted _ =
   let battle = battle 25 9 in
   let team = Battle.team_for battle Player in
+  let slot = team_slot 3 in
   let fainted =
-    { (team_at team.members ~slot:TeamSlot3) with current_hp = HP 0 }
+    { (Team.Roster.get team.members ~slot) with current_hp = HP 0 }
   in
-  let team = Battle.with_member team TeamSlot3 fainted in
+  let team = Battle.with_member team slot fainted in
   assert_equal
     ~printer:(string_of_list string_of_team_slot)
-    [ TeamSlot2; TeamSlot4; TeamSlot5; TeamSlot6 ]
+    (List.map team_slot [ 2; 4; 5; 6 ])
     (Battle.bench team)
 
 (* Struggle *)
@@ -125,12 +129,12 @@ let test_fainted_user_skips _ =
   | _ -> assert_failure "expected the fainted user to skip"
 
 let test_switch _ =
-  match Battle.execute (battle 25 9) Player (Switch_to TeamSlot3) with
+  match Battle.execute (battle 25 9) Player (Switch_to (team_slot 3)) with
   | [ { outcome = after, [ Pokemon_switched { from_slot; to_slot; _ } ]; _ } ]
     ->
-      assert_equal ~printer:string_of_team_slot TeamSlot1 from_slot;
-      assert_equal ~printer:string_of_team_slot TeamSlot3 to_slot;
-      assert_equal ~printer:string_of_team_slot TeamSlot3
+      assert_team_slot Team.Roster.first from_slot;
+      assert_team_slot (team_slot 3) to_slot;
+      assert_team_slot (team_slot 3)
         (Battle.team_for after Player).active_pokemon
   | _ -> assert_failure "expected one switch"
 
@@ -140,11 +144,12 @@ let test_order_keys _ =
   let key action = Battle.order_key battle Player action in
   let first a b = compare (key a) (key b) > 0 in
   let potion =
-    Battle.Use_item { bag_slot = BagSlot1; target = Pokemon_target TeamSlot1 }
+    Battle.Use_item
+      { bag_slot = Team.Bag.first; target = Pokemon_target Team.Roster.first }
   in
   assert_bool "switch before move"
-    (first (Switch_to TeamSlot2) (Use_move MoveSlot1));
-  assert_bool "switch before item" (first (Switch_to TeamSlot2) potion);
+    (first (Switch_to (team_slot 2)) (Use_move MoveSlot1));
+  assert_bool "switch before item" (first (Switch_to (team_slot 2)) potion);
   assert_bool "item before move" (first potion (Use_move MoveSlot1));
   assert_bool "Quick Attack before Thunderbolt"
     (first (Use_move MoveSlot3) (Use_move MoveSlot1));
@@ -266,7 +271,8 @@ let test_never_hits _ =
 let test_useless_item _ =
   let battle = battle 25 9 in
   let after, events =
-    Battle.use_item battle Player BagSlot1 (Pokemon_target TeamSlot1)
+    Battle.use_item battle Player Team.Bag.first
+      (Pokemon_target Team.Roster.first)
   in
   assert_equal ~printer:string_of_int 0 (List.length events);
   assert_bool "the battle is unchanged" (Battle.view after = Battle.view battle)
@@ -285,7 +291,7 @@ let test_illegal_player_action _ =
     ~printer:(string_of_option string_of_side)
     (Some Player)
     (rejected_side
-       (round (battle 25 9) (Switch_to TeamSlot1) (Use_move MoveSlot1)))
+       (round (battle 25 9) (Switch_to Team.Roster.first) (Use_move MoveSlot1)))
 
 let test_illegal_opponent_action _ =
   assert_equal
@@ -375,7 +381,7 @@ let test_no_actions_while_replacing _ =
 
 let test_replace_in_wrong_phase _ =
   match
-    Battle.replace (battle 25 9) ~side:Player ~replacement_slot:TeamSlot2
+    Battle.replace (battle 25 9) ~side:Player ~replacement_slot:(team_slot 2)
   with
   | Error (Wrong_phase { actual_phase = Choosing_actions }) -> ()
   | _ -> assert_failure "expected Wrong_phase"
@@ -383,9 +389,11 @@ let test_replace_in_wrong_phase _ =
 let test_illegal_replacement _ =
   match
     Battle.replace (after_faint [ Player ]) ~side:Player
-      ~replacement_slot:TeamSlot1
+      ~replacement_slot:Team.Roster.first
   with
-  | Error (Illegal_replacement { side = Player; slot = TeamSlot1 }) -> ()
+  | Error (Illegal_replacement { side = Player; slot })
+    when Team.Roster.equal_slot slot Team.Roster.first ->
+      ()
   | _ -> assert_failure "the fainted Pokémon cannot come back in"
 
 let replace_ok battle side slot =
@@ -394,13 +402,15 @@ let replace_ok battle side slot =
 
 (* When both sides owe a replacement, the battle waits for both. *)
 let test_both_replacements _ =
-  let first = replace_ok (after_faint [ Player; Opponent ]) Player TeamSlot2 in
+  let first =
+    replace_ok (after_faint [ Player; Opponent ]) Player (team_slot 2)
+  in
   assert_equal ~printer:string_of_phase (Replacing Opponent_replacement)
     (phase first.resulting_battle);
-  let second = replace_ok first.resulting_battle Opponent TeamSlot3 in
+  let second = replace_ok first.resulting_battle Opponent (team_slot 3) in
   assert_equal ~printer:string_of_phase Choosing_actions
     (phase second.resulting_battle);
-  assert_equal ~printer:string_of_team_slot TeamSlot3
+  assert_team_slot (team_slot 3)
     (Battle.team_for second.resulting_battle Opponent).active_pokemon
 
 (* Ending a battle *)

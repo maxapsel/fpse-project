@@ -2,6 +2,7 @@ open Pokelab
 open Types
 open Battle
 open OUnit2
+open Fixtures
 
 let check = assert_bool
 let get message = function Ok value -> value | Error _ -> failwith message
@@ -69,37 +70,15 @@ let load_catalog () =
 
 let battle catalog player_species opponent_species =
   let team first =
-    let teammate species =
-      SpeciesID (if first = species then 143 else species)
-    in
-    let potion = ItemID "potion" in
-    Team.create catalog
-      {
-        roster =
-          {
-            member1 = SpeciesID first;
-            member2 = teammate 3;
-            member3 = teammate 6;
-            member4 = teammate 9;
-            member5 = teammate 25;
-            member6 = teammate 54;
-          };
-        bag =
-          {
-            item1 = potion;
-            item2 = potion;
-            item3 = potion;
-            item4 = potion;
-            item5 = potion;
-            item6 = potion;
-          };
-      }
-    |> get "could not create test team"
+    let teammate species = if first = species then 143 else species in
+    let roster = roster (first :: List.map teammate [ 3; 6; 9; 25; 54 ]) in
+    let bag = Team.Bag.init (fun _ -> ItemID "potion") in
+    Team.create catalog { roster; bag } |> get "could not create test team"
   in
   create catalog ~player:(team player_species) ~opponent:(team opponent_species)
 
-let player = { side = Player; slot = TeamSlot1 }
-let foe = { side = Opponent; slot = TeamSlot1 }
+let player = { side = Player; slot = Team.Roster.first }
+let foe = { side = Opponent; slot = Team.Roster.first }
 let skipped pokemon reason = Action_skipped { pokemon; reason }
 
 let test_sleep catalog =
@@ -204,16 +183,17 @@ let test_move_attempts catalog =
             user.condition = None && pp user slot = PP (starting - 1))
           freeze));
   let switched =
-    round asleep (Switch_to TeamSlot2) (Switch_to TeamSlot2) |> certain
+    round asleep (Switch_to (team_slot 2)) (Switch_to (team_slot 2)) |> certain
   in
   check "switching out pauses sleep"
-    ((team_at (team_for switched.resulting_battle Player).members
-        ~slot:TeamSlot1)
+    ((Team.Roster.get (team_for switched.resulting_battle Player).members
+        ~slot:Team.Roster.first)
        .condition = sleep);
   let item =
-    Use_item { bag_slot = BagSlot1; target = Pokemon_target TeamSlot1 }
+    Use_item
+      { bag_slot = Team.Bag.first; target = Pokemon_target Team.Roster.first }
   in
-  let healed = round asleep item (Switch_to TeamSlot2) |> certain in
+  let healed = round asleep item (Switch_to (team_slot 2)) |> certain in
   let healed = active_on healed.resulting_battle Player in
   check "items work during sleep without advancing it"
     (hp healed > 10 && healed.condition = sleep)
@@ -244,7 +224,7 @@ let test_fractional_speed catalog =
     update_active (battle catalog 6 54) Player (fun pokemon ->
         { pokemon with condition = Some Drowsiness })
   in
-  let action = Switch_to TeamSlot2 in
+  let action = Switch_to (team_slot 2) in
   let player_key = order_key battle Player action in
   let opponent_key = order_key battle Opponent action in
   check "a 25% speed reduction preserves fractional speed in the order key"
@@ -270,13 +250,13 @@ let test_residuals catalog =
     (hp (active_on after Player) = 100 - (138 / 16)
     && hp (active_on after Opponent) = 100 - (139 / 8));
   let switched =
-    round battle (Switch_to TeamSlot2) (Switch_to TeamSlot2) |> certain
+    round battle (Switch_to (team_slot 2)) (Switch_to (team_slot 2)) |> certain
   in
   List.iter
     (fun side ->
       check "benched burn and poison do not tick"
-        (team_at (team_for switched.resulting_battle side).members
-           ~slot:TeamSlot1
+        (Team.Roster.get (team_for switched.resulting_battle side).members
+           ~slot:Team.Roster.first
         = active_on battle side))
     [ Player; Opponent ];
   let last =
@@ -289,17 +269,11 @@ let test_residuals catalog =
    = Replacing Both_replacements);
   let remove_bench battle side =
     let team = team_for battle side in
-    let faint pokemon = { pokemon with current_hp = HP 0 } in
-    let members = team.members in
     let members =
-      {
-        members with
-        member2 = faint members.member2;
-        member3 = faint members.member3;
-        member4 = faint members.member4;
-        member5 = faint members.member5;
-        member6 = faint members.member6;
-      }
+      Team.Roster.init (fun slot ->
+          let pokemon = Team.Roster.get team.members ~slot in
+          if Team.Roster.equal_slot slot team.active_pokemon then pokemon
+          else { pokemon with current_hp = HP 0 })
     in
     with_team battle side { team with members }
   in

@@ -70,8 +70,8 @@ type species = {
 type trainer = {
   trainer_id : Types.trainer_id;
   trainer_name : string;
-  roster : Types.species_id Types.team_slots;
-  bag : Types.item_id Types.bag_slots;
+  roster : Types.species_id Team_slots.Roster.t;
+  bag : Types.item_id Team_slots.Bag.t;
 }
 
 type t = {
@@ -352,48 +352,39 @@ let read_move_slots path species moves =
     | _ -> invalid_row at "wrong number of fields")
 
 let read_trainers path species items =
-  let slots prefix = List.init 6 (fun i -> prefix ^ string_of_int (i + 1)) in
-  let columns = [ "trainer_id"; "name" ] @ slots "member" @ slots "item" in
-  read_rows path columns (fun at -> function
-    | [ id; name; a; b; c; d; e; f; u; v; w; x; y; z ] ->
+  let open Team_slots in
+  let member_column slot = "member" ^ string_of_int (Roster.to_int slot) in
+  let item_column slot = "item" ^ string_of_int (Bag.to_int slot) in
+  let columns =
+    List.map member_column Roster.all @ List.map item_column Bag.all
+  in
+  read_rows path ("trainer_id" :: "name" :: columns) (fun at -> function
+    | id :: name :: values when List.length values = List.length columns ->
         let trainer_id = Types.TrainerID (required at "trainer_id" id) in
         let trainer_name = required at "name" name in
-        let member n raw earlier =
-          let column = "member" ^ string_of_int n in
-          let id = Types.SpeciesID (positive at column raw) in
+        let fields = List.combine columns values in
+        let member earlier slot =
+          let column = member_column slot in
+          let id =
+            Types.SpeciesID (positive at column (List.assoc column fields))
+          in
           if not (List.mem_assoc id species) then
             invalid_field at column "unknown species";
           if List.mem id earlier then invalid_field at column "repeated species";
-          id
+          (id :: earlier, id)
         in
-        let item n raw =
-          let column = "item" ^ string_of_int n in
-          let id = Types.ItemID (required at column raw) in
+        let item slot =
+          let column = item_column slot in
+          let id =
+            Types.ItemID (required at column (List.assoc column fields))
+          in
           if not (List.mem_assoc id items) then
             invalid_field at column "unknown item";
           id
         in
-        let member1 = member 1 a [] in
-        let member2 = member 2 b [ member1 ] in
-        let member3 = member 3 c [ member1; member2 ] in
-        let member4 = member 4 d [ member1; member2; member3 ] in
-        let member5 = member 5 e [ member1; member2; member3; member4 ] in
-        let member6 =
-          member 6 f [ member1; member2; member3; member4; member5 ]
-        in
-        let roster : Types.species_id Types.team_slots =
-          { member1; member2; member3; member4; member5; member6 }
-        in
-        let bag : Types.item_id Types.bag_slots =
-          {
-            item1 = item 1 u;
-            item2 = item 2 v;
-            item3 = item 3 w;
-            item4 = item 4 x;
-            item5 = item 5 y;
-            item6 = item 6 z;
-          }
-        in
+        let _, members = List.fold_left_map member [] Roster.all in
+        let roster = Option.get (Roster.of_list members) in
+        let bag = Bag.init item in
         (trainer_id, { trainer_id; trainer_name; roster; bag })
     | _ -> invalid_row at "wrong number of fields")
 
@@ -446,9 +437,13 @@ let item (catalog : t) (id : Types.item_id) : item option =
 let trainer (catalog : t) (id : Types.trainer_id) : trainer option =
   List.assoc_opt id catalog.trainers_by_id
 
-let all_species (catalog : t) : species list = List.map snd catalog.species_by_id
+let all_species (catalog : t) : species list =
+  List.map snd catalog.species_by_id
+
 let all_items (catalog : t) : item list = List.map snd catalog.items_by_id
-let all_trainers (catalog : t) : trainer list = List.map snd catalog.trainers_by_id
+
+let all_trainers (catalog : t) : trainer list =
+  List.map snd catalog.trainers_by_id
 
 type type_multiplier = TypeMultiplier of float
 

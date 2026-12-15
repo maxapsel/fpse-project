@@ -30,7 +30,7 @@ val view : t -> game_view
 val submit : t -> player_action:Battle.action -> (t, action_error) result
 (** Submit a player action to the game. *)
 
-val replace : t -> replacement_slot:Types.team_slot -> (t, action_error) result
+val replace : t -> replacement_slot:Team.Roster.slot -> (t, action_error) result
 (** Replace a team slot in the game. *)
 
 val to_json : t -> Yojson.Safe.t

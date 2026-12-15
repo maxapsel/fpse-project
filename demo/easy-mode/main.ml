@@ -15,30 +15,14 @@ let load_catalog () =
     }
   |> get "Could not load the starter catalog. Run from the repository root."
 
-let make_team catalog (a, b, c, d, e, f) =
-  let potion = ItemID "potion" in
-  Team.create catalog
-    {
-      roster =
-        {
-          member1 = SpeciesID a;
-          member2 = SpeciesID b;
-          member3 = SpeciesID c;
-          member4 = SpeciesID d;
-          member5 = SpeciesID e;
-          member6 = SpeciesID f;
-        };
-      bag =
-        {
-          item1 = potion;
-          item2 = potion;
-          item3 = potion;
-          item4 = potion;
-          item5 = potion;
-          item6 = potion;
-        };
-    }
-  |> get "Invalid starter team"
+let make_team catalog ids =
+  let roster =
+    match Team.Roster.of_list (List.map (fun id -> SpeciesID id) ids) with
+    | Some roster -> roster
+    | None -> failwith "Invalid starter roster size"
+  in
+  let bag = Team.Bag.init (fun _ -> ItemID "potion") in
+  Team.create catalog { roster; bag } |> get "Invalid starter team"
 
 let choose describe choices =
   List.iteri
@@ -84,20 +68,13 @@ let describe_pokemon battle (pokemon : Battle.combatant) =
     hp max_hp status
 
 let item_name catalog id = (Option.get (Catalog.item catalog id)).item_name
-
-let bag_slot_number = function
-  | BagSlot1 -> 1
-  | BagSlot2 -> 2
-  | BagSlot3 -> 3
-  | BagSlot4 -> 4
-  | BagSlot5 -> 5
-  | BagSlot6 -> 6
+let bag_slot_number = Team.Bag.to_int
 
 let describe_item_target battle (team : Battle.team_view) = function
   | Battle.Pokemon_target slot ->
-      pokemon_name battle (Types.team_at team.members ~slot)
+      pokemon_name battle (Team.Roster.get team.members ~slot)
   | Move_target { pokemon_slot; move_slot } ->
-      let pokemon = Types.team_at team.members ~slot:pokemon_slot in
+      let pokemon = Team.Roster.get team.members ~slot:pokemon_slot in
       let move = Battle.catalog_move battle pokemon move_slot in
       Printf.sprintf "%s's %s" (pokemon_name battle pokemon) move.move_name
 
@@ -108,11 +85,12 @@ let describe_action catalog battle team = function
       let (PP pp) = (Types.move_at pokemon.moves ~slot).remaining_pp in
       Printf.sprintf "%s (%d PP)" move.move_name pp
   | Battle.Switch_to slot ->
-      "Switch to " ^ describe_pokemon battle (Types.team_at team.members ~slot)
+      "Switch to "
+      ^ describe_pokemon battle (Team.Roster.get team.members ~slot)
   | Battle.Use_struggle -> "Struggle"
   | Battle.Use_item { bag_slot; target } ->
       let id =
-        match Types.bag_at team.bag ~slot:bag_slot with
+        match Team.Bag.get team.bag ~slot:bag_slot with
         | Battle.Available id | Used id -> id
       in
       Printf.sprintf "Use %s (bag slot %d) on %s" (item_name catalog id)
@@ -125,9 +103,9 @@ let used_move_name catalog = function
   | Battle.Catalog_move id -> (Option.get (Catalog.move catalog id)).move_name
   | Battle.Struggle_move -> "Struggle"
 
-let describe_pokemon_ref battle { side; slot } =
+let describe_pokemon_ref battle ({ side; slot } : Battle.pokemon_ref) =
   let team = Battle.team_for battle side in
-  let pokemon = Types.team_at team.members ~slot in
+  let pokemon = Team.Roster.get team.members ~slot in
   Printf.sprintf "%s's %s" (side_name side) (pokemon_name battle pokemon)
 
 let describe_skip = function
@@ -209,7 +187,7 @@ let play catalog initial_battle initial_rng =
           choose
             (fun slot ->
               describe_pokemon battle
-                (Types.team_at view.player_team.members ~slot))
+                (Team.Roster.get view.player_team.members ~slot))
             (Battle.legal_replacements battle ~side:Player)
         in
         let resolution =
@@ -237,8 +215,8 @@ let play catalog initial_battle initial_rng =
 
 let () =
   let catalog = load_catalog () in
-  let player = make_team catalog (25, 6, 9, 3, 94, 143) in
-  let opponent = make_team catalog (54, 3, 59, 9, 94, 143) in
+  let player = make_team catalog [ 25; 6; 9; 3; 94; 143 ] in
+  let opponent = make_team catalog [ 54; 3; 59; 9; 94; 143 ] in
   let battle = Battle.create catalog ~player ~opponent in
   let seed = Random.State.bits (Random.State.make_self_init ()) in
   let rng = Rng.of_seed (Rng.Seed seed) in
