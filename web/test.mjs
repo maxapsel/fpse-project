@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,22 @@ import { setCatalog } from "./public/ui.js";
 import { changeStep, createLab, labView } from "./public/lab.js";
 import { battleView } from "./public/battle.js";
 import { chosenTeam, optimizerClick } from "./public/optimizer.js";
+import { confirmation, saveCard } from "./public/saves.js";
+
+test("the save card and confirmation distinguish empty, saved and unreadable slots", () => {
+  const save = { opponentName: "Blue & Red", round: 2, difficulty: "easy", savedAt: 1700000000000 };
+  const game = { opponentName: "Custom team", battle: { round: 5 } };
+  assert.match(saveCard(null), /data-action="load" disabled/);
+  assert.match(saveCard(undefined), /data-action="check-save"/);
+  assert.match(saveCard(save), /Blue &amp; Red · Turn 02/);
+  assert.match(saveCard(save, true), /Battle saved/);
+  const warning = confirmation("save", save, game);
+  assert.match(warning, /Custom team · Turn 05/);
+  assert.match(warning, /Blue &amp; Red · Turn 02/);
+  assert.match(warning, /autofocus>Cancel/);
+  assert.match(confirmation("save", undefined, game), /any existing save/);
+  assert.match(confirmation("load", save, game), /lose unsaved progress/);
+});
 
 async function startServer(t, saves) {
   const socket = createServer().listen(0, "127.0.0.1");
@@ -56,6 +72,7 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   }
 
   assert.equal(await api("save"), null);
+  await api("load", undefined, 400);
   const catalog = await api("catalog");
   setCatalog(catalog);
   const { trainers, species } = catalog;
@@ -110,15 +127,50 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   const healed = await api("action", { game, action: potion });
   assert.deepEqual(healed.battle.player.used, [potion.slot]);
 
+  const path = join(saves, "latest.json");
   const summary = await api("save", { game });
-  assert.equal(summary.round, 2);
+  const { savedAt } = summary;
+  assert.ok(Number.isSafeInteger(savedAt) && savedAt > 0);
+  assert.deepEqual(summary, { round: 2, difficulty: "easy", opponentName: "Blue", savedAt });
   assert.deepEqual(await api("save"), summary);
-  assert.ok((await readdir(saves)).length > 0);
+  const snapshot = await readFile(path, "utf8");
+  const { actions, ...session } = game;
+  assert.deepEqual(JSON.parse(snapshot), { ...session, savedAt });
+
+  await api("save", { game: { ...healed, rng: "invalid" } }, 400);
+  assert.equal(await readFile(path, "utf8"), snapshot);
   const loaded = await api("load");
   assert.deepEqual(loaded, game);
   assert.equal(battleView(loaded, "Blue", {}), battleView(game, "Blue", {}));
-  const action = game.actions.find(a => a.type === "switch");
+  const action = actions.find(a => a.type === "switch");
   const next = await api("action", { game, action });
   assert.equal(next.battle.player.active, action.slot);
   assert.deepEqual(await api("action", { game: loaded, action }), next);
+
+  const updated = await api("save", { game: healed });
+  assert.deepEqual(await readdir(saves), ["latest.json"]);
+  assert.equal(updated.round, healed.battle.round);
+  assert.deepEqual(await api("save"), updated);
+  assert.deepEqual(await api("load"), healed);
+
+  // At 1 HP, Snorlax faints to any of Blue's opening moves.
+  const fragile = structuredClone(initial);
+  fragile.battle.player.members[0][0] = 1;
+  const fainted = await api("action", { game: fragile, action: move });
+  assert.equal(fainted.battle.phase, "replace-player");
+  await api("save", { game: fainted });
+  const resumed = await api("load");
+  assert.deepEqual(resumed, fainted);
+  assert.match(battleView(resumed, "Blue", {}), /Choose a replacement/);
+  const replacement = resumed.actions.find(a => a.type === "replace");
+  const replaced = await api("action", { game: resumed, action: replacement });
+  assert.equal(replaced.battle.player.active, replacement.slot);
+
+  const incompatible = JSON.parse(await readFile(path, "utf8"));
+  incompatible.battle.player.roster[0] = -1;
+  for (const contents of ["{", JSON.stringify(incompatible)]) {
+    await writeFile(path, contents);
+    await api("save", undefined, 400);
+    await api("load", undefined, 400);
+  }
 });

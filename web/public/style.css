@@ -120,11 +120,21 @@ main { margin-block: 28px 40px; }
   grid-area: saved; margin-top: 22px; min-height: 135px; padding: 20px 25px 20px 23px;
   border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
-.saved div { align-self: flex-start; }
-.saved p { color: var(--muted); font-size: 12px; white-space: pre-wrap; }
-.saved .eyebrow { font-size: 10px; }
-.saved h2 { font-size: 19px; font-weight: 600; margin: 12px 0 13px; }
+.saved div { min-width: 0; overflow-wrap: anywhere; }
+.saved p, .saved span, .save-confirm span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.saved .eyebrow { font-size: 10px; color: var(--accent); }
+.saved h2:not(.eyebrow), .saved strong {
+  display: block; font-size: 19px; font-weight: 600; margin: 10px 0;
+}
+.saved.has-save { border-color: #d5cdf8; scroll-margin: 24px; }
 .saved button { flex: none; height: 44px; width: 161px; }
+.save-confirm { overflow-wrap: anywhere; }
+.save-confirm h2 { font-size: 22px; }
+.save-confirm p { margin-top: 12px; color: #55596c; line-height: 1.55; }
+.save-confirm div { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--neutral); }
+.save-confirm strong { display: block; margin-bottom: 6px; }
+.save-confirm footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.save-confirm button { min-height: 44px; }
 .settings { grid-area: settings; border-radius: 24px; padding: 26px 27px 46px; }
 .settings h2 { font-size: 25px; }
 .settings > p { font-size: 13px; color: var(--muted); margin-top: 9px; }
@@ -188,7 +198,7 @@ main { margin-block: 28px 40px; }
   nav { order: 1; width: 100%; gap: 6px; }
   nav button { flex: 1; width: auto; font-size: 12px; }
   main { margin-block: 22px; }
-  .setup { grid-template-columns: 1fr; grid-template-areas: "intro" "hero" "settings" "saved" "note" "credit"; margin-top: 24px; }
+  .setup { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "hero" "saved" "settings" "note" "credit"; margin-top: 24px; }
   .setup-intro { margin-bottom: 20px; }
   .setup-intro h1 { font-size: 27px; margin-top: 9px; }
   .setup-intro > p:last-child { font-size: 13px; line-height: 1.5; }

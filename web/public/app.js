@@ -1,5 +1,6 @@
 import { api, catalog, escape, setCatalog } from "./ui.js";
 import { setupView, nextLabel } from "./setup.js";
+import { confirmation } from "./saves.js";
 import {
   changeStep, chooseMode, createLab, currentMode, currentSide, labView,
   opponentName, ready, team, trainerRows,
@@ -14,6 +15,7 @@ const message = document.querySelector("#message");
 const settings = { first: "player" };
 let screen = "setup";
 let lab, game, saved;
+let unsaved = false;
 let battleUI = {};
 let busy = false;
 
@@ -23,7 +25,7 @@ function notify(error) {
   message.hidden = false;
 }
 
-function render() {
+function render(justSaved = false) {
   const active = document.activeElement;
   const focused = main.contains(active) && active.matches(":focus-visible")
     ? [...main.querySelectorAll("button")].indexOf(active) : -1;
@@ -33,23 +35,50 @@ function render() {
   });
   main.className = screen;
   if (screen === "lab" && currentMode(lab) === "optimize") main.classList.add("optimizing");
-  main.innerHTML = screen === "setup" ? setupView(settings, saved)
+  main.innerHTML = screen === "setup" ? setupView(settings, saved, justSaved)
     : screen === "lab" ? labView(lab, settings.difficulty)
     : battleView(game, game.opponentName, battleUI);
   if (focused >= 0) main.querySelectorAll("button")[focused]?.focus({ preventScroll: true });
 }
 
-function show(page) {
+function show(page, justSaved = false) {
   screen = page;
-  render();
-  main.focus({ preventScroll: true });
+  render(justSaved);
   window.scrollTo(0, 0);
+  const target = justSaved ? main.querySelector(".saved") : main;
+  target.focus({ preventScroll: true });
+  if (justSaved) target.scrollIntoView({ block: "nearest" });
 }
 
-function showGame(next) {
+function showGame(next, loaded = false) {
   game = next;
+  unsaved = !loaded;
   battleUI = {};
   show("battle");
+}
+
+async function checkSave() {
+  try {
+    saved = await api("save");
+  } catch (error) {
+    saved = undefined;
+    notify(error);
+  }
+}
+
+async function loadGame() {
+  try {
+    showGame(await api("load"), true);
+  } catch (error) {
+    await checkSave();
+    render();
+    throw error;
+  }
+}
+
+function askToReplace(action) {
+  dialog.innerHTML = confirmation(action, saved, game);
+  dialog.showModal();
 }
 
 async function start() {
@@ -76,18 +105,28 @@ async function labClick(button) {
 
 async function click(button) {
   const { action } = button.dataset;
+  const confirmed = button.hasAttribute("data-confirm");
   if (action === "retry") return initialize();
   if (!lab) return;
+  if (!confirmed && unsaved && (action === "load" || action === "start")) {
+    return askToReplace(action);
+  }
   switch (action) {
     case "dismiss": return;
-    case "setup": return show("setup");
+    case "setup":
+      if (game && !game.actions.length) game = null;
+      await checkSave();
+      return show("setup");
+    case "check-save":
+      await checkSave();
+      return render();
     case "begin":
       lab = createLab(settings.first);
       return show("lab");
     case "lab": return show("lab");
     case "battle":
       if (game) return show("battle");
-      if (screen === "setup" && saved) return showGame(await api("load"));
+      if (screen === "setup" && saved) return loadGame();
       return start();
     case "edit-first":
     case "confirm":
@@ -95,10 +134,15 @@ async function click(button) {
       return show("lab");
     case "start": return start();
     case "save":
+      if (!confirmed) {
+        await checkSave();
+        if (saved !== null) return askToReplace("save");
+      }
       saved = await api("save", { game });
       game = null;
-      return show("setup");
-    case "load": return showGame(await api("load"));
+      unsaved = false;
+      return show("setup", true);
+    case "load": return loadGame();
     case "rematch":
       return showGame(await api("start", {
         difficulty: game.difficulty, opponentName: game.opponentName,
@@ -110,6 +154,7 @@ async function click(button) {
     const command = battleClick(button, battleUI);
     if (command) {
       game = await api("action", { game, action: command });
+      unsaved = game.actions.length > 0;
       battleUI = {};
     }
     render();
@@ -120,8 +165,8 @@ document.addEventListener("click", async event => {
   const button = event.target.closest("button, [data-action]");
   if (!button) return;
   if (button.closest("dialog")) {
-    if (button.dataset.action === "close") dialog.close("");
-    return;
+    if (button.dataset.action === "close" || button.hasAttribute("data-confirm")) dialog.close("");
+    if (!button.hasAttribute("data-confirm")) return;
   }
   event.preventDefault();
   if (busy || button.disabled) return;
@@ -169,7 +214,7 @@ async function initialize() {
     }
     settings.difficulty = catalog.difficulties.at(-1);
     lab = createLab(settings.first);
-    saved = await api("save").catch(notify);
+    await checkSave();
     render();
   } catch (error) {
     main.innerHTML = `<section class="startup"><h1>Couldn’t load Pokélab</h1>

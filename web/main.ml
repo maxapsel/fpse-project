@@ -4,8 +4,7 @@ module Json = Yojson.Safe
 
 let env key default = Option.value ~default (Sys.getenv_opt key)
 let data_dir = env "POKELAB_DATA" "data/starter"
-let save_dir = env "POKELAB_SAVES" "web/saves"
-let save_path = Filename.concat save_dir "latest.json"
+let save_dir = Save.SaveDirectory (env "POKELAB_SAVES" "web/saves")
 let public_dir = "web/public"
 
 let load_catalog () =
@@ -23,49 +22,42 @@ let load_catalog () =
   | Ok catalog -> catalog
   | Error _ -> failwith ("Could not load the Pokélab CSV files from " ^ data_dir)
 
-let summary saved =
-  let open Json.Util in
-  `Assoc
-    [
-      ("round", member "round" (member "battle" saved));
-      ("difficulty", member "difficulty" saved);
-      ("opponentName", member "opponentName" saved);
-      ("savedAt", `Int (member "savedAt" saved |> to_int));
-    ]
+let unwrap = function
+  | Ok value -> value
+  | Error { Save.operation = Decode_save; message } ->
+      raise (Game_json.Invalid message)
+  | Error { message; _ } -> raise (Sys_error message)
 
-(* Validate and re-encode before writing. Replace the previous save only once
-   the new file has been closed successfully. *)
-let save catalog body =
-  let session = Json.Util.member "game" body |> Game_json.decode catalog in
-  let now = int_of_float (Unix.gettimeofday () *. 1000.) in
-  let data =
+let saved_view catalog ~preview { Save.game; opponent_name; saved_at_ms } =
+  let view = Game.view game in
+  let difficulty, _ =
+    List.find_opt (fun (_, d) -> d = view.difficulty) Catalog_json.difficulties
+    |> Game_json.require "That difficulty is unavailable."
+  in
+  if not preview then Game_json.view catalog (opponent_name, game)
+  else
+    let (Types.RoundNumber round) = view.battle_view.round_number in
     `Assoc
-      (("savedAt", `Int now) :: Json.Util.to_assoc (Game_json.encode session))
+      [
+        ("round", `Int round);
+        ("difficulty", `String difficulty);
+        ("opponentName", `String opponent_name);
+        ("savedAt", `Int saved_at_ms);
+      ]
+
+let save catalog body =
+  let opponent_name, game =
+    Json.Util.member "game" body |> Game_json.decode catalog
   in
-  if not (Sys.file_exists save_dir) then Sys.mkdir save_dir 0o700;
-  let temp = Filename.temp_file ~temp_dir:save_dir "battle" ".tmp" in
-  let* () =
-    Lwt.finalize
-      (fun () ->
-        let* () =
-          Lwt_io.with_file ~mode:Lwt_io.Output temp (fun out ->
-              Lwt_io.write out (Json.to_string data))
-        in
-        Lwt_unix.rename temp save_path)
-      (fun () ->
-        if Sys.file_exists temp then Lwt_unix.unlink temp else Lwt.return_unit)
-  in
-  Lwt.return (summary data)
+  let+ result = Save.write_latest ~directory:save_dir ~opponent_name game in
+  saved_view catalog ~preview:true (unwrap result)
 
 let load catalog ~preview =
-  if not (Sys.file_exists save_path) then
-    if preview then Lwt.return `Null
-    else raise (Game_json.Invalid "No saved battle found.")
-  else
-    let* contents = Lwt_io.with_file ~mode:Lwt_io.Input save_path Lwt_io.read in
-    let data = Json.from_string contents in
-    let game = Game_json.decode catalog data in
-    Lwt.return (if preview then summary data else Game_json.view catalog game)
+  let+ result = Save.read_latest catalog ~directory:save_dir in
+  match unwrap result with
+  | Some session -> saved_view catalog ~preview session
+  | None when preview -> `Null
+  | None -> raise (Game_json.Invalid "No saved battle found.")
 
 let api handler request =
   let respond status data =

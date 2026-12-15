@@ -17,28 +17,43 @@ type summary = {
 type io_operation =
   | Read_directory
   | Read_save
+  | Decode_save
   | Write_save  (** The different I/O operations that can fail. *)
 
 type io_error = { operation : io_operation; message : string }
 (** An error that occurred during an I/O operation. *)
 
+type session = { game : Game.t; opponent_name : string; saved_at_ms : int }
+(** The battle and its web metadata. *)
+
+val write_latest :
+  directory:directory ->
+  opponent_name:string ->
+  Game.t ->
+  (session, io_error) result Lwt.t
+(** Atomically replace [latest.json] and return the exact session written. *)
+
+val read_latest :
+  Catalog.t -> directory:directory -> (session option, io_error) result Lwt.t
+(** Read and validate [latest.json]. A missing file gives [Ok None], and a
+    malformed or incompatible save gives a [Decode_save] error. *)
+
 val id_to_string : save_id -> string
 (** Convert a save ID to a string. *)
 
 val id_of_string : string -> save_id option
-(** Convert a string to a save ID, returning [None] if the string is not a valid
-    save ID. *)
+(** The only valid ID is ["latest"]. *)
 
 val write : directory:directory -> Game.t -> (save_id, io_error) result Lwt.t
-(** Write a game to a save file. *)
+(** Write the single save with the default opponent name ["Opponent"]. *)
 
 val load :
   Catalog.t ->
   directory:directory ->
   save_id ->
   (Game.t option, io_error) result Lwt.t
-(** Load a game from a save file. *)
+(** Return [Ok None] for an unknown ID or absent save. *)
 
 val list :
   Catalog.t -> directory:directory -> (summary list, io_error) result Lwt.t
-(** List all saved games in a directory. *)
+(** Return zero or one summary, with an ISO 8601 UTC timestamp. *)
