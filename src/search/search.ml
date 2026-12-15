@@ -1,23 +1,20 @@
 type depth = Depth of int
 type node_budget = NodeBudget of int
-type node_count = NodeCount of int
 type value = Value of float
 type error = Invalid_limits | No_legal_action
 type 'state outcome = { state : 'state; probability : float }
 
 type 'action decision = {
   action : 'action;
-  value : value;
-  completed_depth : depth;
-  expanded_nodes : node_count;
+  value : float;
+  completed_depth : int;
+  expanded_nodes : int;
 }
 
 module type MODEL = sig
   type state
   type action
-  type key
 
-  val key : state -> key
   val legal_actions : state -> action list
   val evaluate : state -> value
   val outcomes : state -> action:action -> state outcome list
@@ -97,8 +94,8 @@ module Make (Model : MODEL) = struct
           Ok
             {
               action;
-              value = Value value;
-              completed_depth = max_depth;
-              expanded_nodes = NodeCount (1 + nodes);
+              value;
+              completed_depth = depth;
+              expanded_nodes = 1 + nodes;
             }
 end

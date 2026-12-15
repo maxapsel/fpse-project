@@ -5,9 +5,6 @@ type depth = Depth of int  (** The depth of the search. *)
 type node_budget =
   | NodeBudget of int  (** The maximum number of nodes to expand. *)
 
-type node_count =
-  | NodeCount of int  (** The number of nodes that have been expanded. *)
-
 type value = Value of float  (** The value of a state or action. *)
 
 type error =
@@ -26,19 +23,18 @@ type 'state outcome = { state : 'state; probability : float }
 
 type 'action decision = {
   action : 'action;
-  value : value;
-  completed_depth : depth;
-  expanded_nodes : node_count;
+  value : float;
+  completed_depth : int;
+  expanded_nodes : int;
 }
-(** A decision made during the search. *)
+(** [value] is the chosen action's expected value. [completed_depth] is the
+    depth limit seached, even when all branches end earlier. [expanded_nodes]
+    counts expanded decision nodes, including the root and excluding leaves and
+    chance nodes. *)
 
 module type MODEL = sig
   type state
   type action
-  type key
-
-  val key : state -> key
-  (** Return the key for a state. *)
 
   val legal_actions : state -> action list
   (** Return the legal actions for a state. *)
@@ -47,8 +43,10 @@ module type MODEL = sig
   (** Evaluate a state and return its value. *)
 
   val outcomes : state -> action:action -> state outcome list
-  (** Return the possible outcomes of taking an action in a state. Their
-      probabilities must sum to 1. *)
+  (** Each legal action leads from a decision node to a chance node.
+      [outcomes state ~action] gives that chance node's successor states and
+      their probabilities, which must sum to 1. The serach generates these
+      branches on demand. *)
 end
 
 (** A search built by {!Make}. *)

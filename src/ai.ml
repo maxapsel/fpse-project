@@ -63,9 +63,6 @@ exception Model_failed of Battle.action_error
 module Battle_model = struct
   type state = Battle.t
   type action = Act of Battle.action | Replace of Team.Roster.slot
-  type key = Battle.battle_view
-
-  let key = Battle.view
 
   let legal_actions battle =
     match Battle.legal_replacements battle ~side:Opponent with

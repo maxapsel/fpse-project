@@ -16,9 +16,6 @@ module Dice : Search.MODEL with type state = state and type action = action =
 struct
   type nonrec state = state
   type nonrec action = action
-  type key = float * int
-
-  let key state = (state.score, state.turns_left)
 
   (* With [ties_only], the two actions are worth the same. *)
   let legal_actions state =
@@ -64,14 +61,11 @@ let decide ?ties_only ~turns ~depth () =
   | Ok decision -> decision
   | Error _ -> assert_failure "expected a decision"
 
-let value_of { Search.value = Value value; _ } = value
-let nodes_of { Search.expanded_nodes = NodeCount count; _ } = count
-
 (* One turn: Gamble has the best expected value even though it is listed last. *)
 let test_best_expected_value _ =
   let decision = decide ~turns:3 ~depth:1 () in
   assert_equal ~printer:string_of_action Gamble decision.action;
-  assert_equal ~printer:string_of_float 1.5 (value_of decision)
+  assert_equal ~printer:string_of_float 1.5 decision.value
 
 (* Expected values add up over turns. *)
 let depth_cases = [ (1, 1.5); (2, 3.); (3, 4.5) ]
@@ -81,23 +75,24 @@ let depth_tests =
     (fun (depth, expected) ->
       Printf.sprintf "depth %d" depth >:: fun _ ->
       let decision = decide ~turns:5 ~depth () in
-      assert_equal ~printer:string_of_float expected (value_of decision);
-      assert_equal ~printer:string_of_int depth
-        (let (Search.Depth depth) = decision.completed_depth in
-         depth))
+      assert_equal ~printer:string_of_float expected decision.value;
+      assert_equal ~printer:string_of_int depth decision.completed_depth)
     depth_cases
 
 (* A state with no turns left is a leaf even when depth remains. *)
 let test_game_ends_before_depth _ =
   let decision = decide ~turns:1 ~depth:4 () in
-  assert_equal ~printer:string_of_float 1.5 (value_of decision);
-  assert_equal ~printer:string_of_int 1 (nodes_of decision)
+  assert_equal ~printer:string_of_float 1.5 decision.value;
+  assert_equal ~printer:string_of_int 4 decision.completed_depth;
+  assert_equal ~printer:string_of_int 1 decision.expanded_nodes
 
 (* The root counts as one node; at depth 2 each of the 4 states after one
    turn (1 for Idle, 1 for Safe, 2 for Gamble) is expanded too. *)
 let test_expanded_nodes _ =
-  assert_equal ~printer:string_of_int 1 (nodes_of (decide ~turns:5 ~depth:1 ()));
-  assert_equal ~printer:string_of_int 5 (nodes_of (decide ~turns:5 ~depth:2 ()))
+  let one = decide ~turns:5 ~depth:1 () in
+  let two = decide ~turns:5 ~depth:2 () in
+  assert_equal ~printer:string_of_int 1 one.expanded_nodes;
+  assert_equal ~printer:string_of_int 5 two.expanded_nodes
 
 (* With no limits given, the search uses the default depth (2 turns, so 3
    points expected) and accepts a node budget without changing the answer. *)
@@ -105,11 +100,12 @@ let test_default_limits _ =
   match Dice_search.best_action (start 5) with
   | Error _ -> assert_failure "expected a decision"
   | Ok decision ->
-      assert_equal ~printer:string_of_float 3. (value_of decision);
-      assert_equal Search.default_max_depth decision.completed_depth;
+      assert_equal ~printer:string_of_float 3. decision.value;
+      let (Search.Depth expected) = Search.default_max_depth in
+      assert_equal ~printer:string_of_int expected decision.completed_depth;
       let with_budget =
         Dice_search.best_action ~max_nodes:(NodeBudget 1) (start 5)
-        |> Result.map value_of
+        |> Result.map (fun decision -> decision.Search.value)
       in
       assert_equal (Ok 3.) with_budget
 
