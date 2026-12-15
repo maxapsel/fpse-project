@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#7357e8">
+    <title>Pokélab · Battle simulator</title>
+    <link rel="icon" href="data:,">
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/lab.css">
+    <link rel="stylesheet" href="/optimizer.css">
+    <link rel="stylesheet" href="/battle.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="nav-bar">
+        <a class="brand" href="/" data-action="setup"><span>P</span>pokélab</a>
+        <span class="tagline">Battle simulator</span>
+        <nav aria-label="Game">
+          <button data-action="setup">01  Setup</button>
+          <button data-action="lab">02  Team lab</button>
+          <button data-action="battle">03  Battle</button>
+        </nav>
+        <span class="generation">Gen 01</span>
+        <span class="trainer-badge">Trainer</span>
+      </div>
+    </header>
+    <main tabindex="-1">
+      <p role="status">Loading Pokélab…</p>
+      <noscript>Enable JavaScript to play Pokélab.</noscript>
+    </main>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <div id="message" role="alert" hidden></div>
+  </body>
+</html>

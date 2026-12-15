@@ -13,3 +13,6 @@ _opam/
 # Editor and OS files
 .merlin
 .DS_Store
+
+# Local Pokélab web saves
+web/saves/

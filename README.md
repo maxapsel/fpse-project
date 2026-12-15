@@ -8,6 +8,47 @@ optimizer and a browser interface are planned. The full plan is in [Design.md](.
 
 This README is our code checkpoint progress report.
 
+## Play in the browser
+
+From the repository root with the OCaml dependencies below installed, run
+
+```sh
+dune exec web/main.exe
+```
+
+Open [Pokélab](http://127.0.0.1:8080). The JavaScript interface in
+[`web/public/`](./web/public) needs no npm install or frontend build. A separate
+Dream executable in [`web/`](./web) connects it to the existing Pokélab library.
+
+- Choose which side goes first. Click a Pokémon to replace it or swap slots.
+  Slot 01 leads the team. Click any item to change it.
+- Choose a preset trainer or build the opponent by hand. The optimizer can
+  rank teams for whichever side goes second. Select at least six candidates
+  and use **View team score** to see the evaluation and item bag.
+- **Save & exit** writes one local save on the server. **Load game** resumes
+  it, including turn history and random state. A new save replaces the last
+  one. Unsaved turns are lost when you refresh the page.
+
+The starter CSVs supply temporary game data. The interface uses the artwork
+from the supplied Figma design and shows initials for missing portraits.
+To use another catalog, set `POKELAB_DATA` to a directory containing the five
+CSVs in the [starter format](./data/starter/README.md) and restart the server.
+Use separate save directories for incompatible catalogs.
+
+| Environment variable | Default |
+|---|---|
+| `POKELAB_DATA` | `data/starter` |
+| `POKELAB_SAVES` | `web/saves` (stores `latest.json`) |
+| `PORT` | `8080` on the loopback interface |
+
+The optional web integration test uses Node.js 22.7+ and starts a temporary
+server with its own save directory.
+
+```sh
+dune build web/main.exe
+node --test web/test.mjs
+```
+
 ## Building, running and testing
 
 Requirements: OCaml 5 with the course's opam packages (`dune`, `ounit2`,

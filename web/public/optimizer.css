@@ -1,0 +1,185 @@
+.optimizer {
+  --caption: #646878;
+  --row: #f7f7fa;
+}
+
+.optimizer .locked-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: white;
+  border-radius: 14px;
+  min-height: 92px;
+  padding: 16px 20px 9px;
+}
+
+.locked-team > div { align-self: flex-start; }
+.locked-team p { color: var(--ink); font-size: 16px; font-weight: 600; margin-top: 15px; }
+.locked-team .link { min-width: 150px; text-align: left; }
+.optimizer .primary, .ranked-team button {
+  border-radius: 14px;
+  min-height: 40px;
+  padding-inline: 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.optimizer-grid {
+  display: grid;
+  grid-template-columns: minmax(355px, 530fr) minmax(0, 806fr);
+  grid-template-areas: "pool results" "find hint";
+  gap: 18px 24px;
+  margin: 24px 0 14px;
+}
+
+.optimizer-grid > section {
+  border-radius: 14px;
+  padding: 22px 24px 26px;
+  background: white;
+  color: var(--caption);
+  font-size: 13px;
+  min-height: 490px;
+}
+
+.optimizer-grid .candidate-pool { grid-area: pool; }
+.optimizer-grid .rankings { grid-area: results; }
+.optimizer-grid > .primary { grid-area: find; }
+.optimizer-grid > p { grid-area: hint; align-self: center; color: var(--caption); font-size: 12px; }
+.optimizer-grid h2 { font-size: 20px; line-height: 24px; color: var(--ink); }
+.optimizer-grid section > p { line-height: 16px; margin-top: 12px; }
+
+.candidate-pool input {
+  display: block;
+  margin: 18px 0 20px;
+  border: none;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+}
+.candidate-pool input::placeholder { color: var(--accent); opacity: 1; }
+
+.pool-actions { display: flex; align-items: center; gap: 16px; font-size: 12px; }
+.pool-actions > :first-child { margin-right: auto; }
+.pool-actions strong { color: var(--accent); font-size: 13px; font-weight: 600; }
+.pool-actions .link { font-size: inherit; }
+.pool-actions:last-child { padding-right: 9%; }
+.candidate-pool > .pool-actions { padding-right: 17%; }
+.optimizer-grid .pool-note { font-size: 12px; margin-top: 21px; }
+
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px 10px;
+  min-height: 198px;
+  margin: 20px 0 26px;
+}
+.candidates button {
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  text-align: left;
+  border-radius: 6px;
+  min-height: 28px;
+  color: var(--ink);
+  background: var(--row);
+}
+.candidates button[aria-pressed="true"] { background: var(--soft); }
+.candidates button span { width: 25px; color: var(--caption); font-weight: 600; }
+.candidates button[aria-pressed="true"] span { color: var(--accent); }
+
+.rankings-heading { display: flex; justify-content: space-between; gap: 10px; }
+.rankings-heading button { font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--caption); margin-right: 8%; }
+.rankings .empty-ranking {
+  border-radius: 14px;
+  background: var(--row);
+  padding: 32px 16px;
+  text-align: center;
+  margin-top: 22px;
+}
+.ranked-team {
+  border-radius: 14px;
+  padding: 10px 16px 18px;
+  margin-top: 14px;
+  color: var(--ink);
+  background: var(--row);
+}
+.ranked-team:first-of-type { margin-top: 22px; }
+.ranked-team.selected { background: var(--soft); }
+.ranked-team h3 { display: flex; align-items: center; font-size: 14px; font-weight: 600; }
+.ranked-team b { font-weight: 700; width: 42px; font-size: 20px; color: var(--accent); }
+.ranked-team button { margin-left: auto; min-width: 142px; background: var(--soft); color: var(--accent); }
+.ranked-team.selected button { background: var(--accent); color: white; }
+.ranked-team ul {
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+.ranked-team li {
+  display: grid;
+  align-items: center;
+  background: white;
+  border-radius: 6px;
+  padding: 0 9px;
+  min-height: 30px;
+  font-weight: 500;
+  font-size: 11px;
+}
+.optimizer-footer { display: flex; gap: 16px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--caption); }
+.optimizer-footer .primary { width: 300px; }
+
+.score-details { color: var(--ink); }
+.score-details button { float: right; color: var(--muted); font-size: 22px; width: 32px; height: 32px; border-radius: 10px; background: var(--neutral); }
+.score-details h2 { font-size: 22px; margin: 8px 0; }
+.score-details h3 { font-size: 15px; margin: 18px 0 6px; }
+.score-details p:not(.eyebrow), .score-details dd { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.score-details dt { margin: 12px 0 4px; font-weight: 600; }
+.score-details dt span { float: right; color: var(--accent); }
+
+@media (max-width: 1270px) {
+  .ranked-team ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .candidate-pool > .pool-actions, .pool-actions:last-child { padding: 0; }
+  .rankings-heading button { margin-right: 0; }
+  .candidates button { min-height: 40px; }
+}
+@media (max-width: 925px) {
+  .optimizer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "pool" "find" "results" "hint";
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .optimizer-grid > section { min-height: auto; padding: 18px; }
+  .ranked-team ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .locked-team .link { min-width: max-content; }
+  .optimizer .locked-team { padding: 16px; }
+}
+@media (max-width: 705px) {
+  .optimizer .locked-team, .optimizer-footer { flex-direction: column; align-items: flex-start; }
+  .locked-team p { font-size: 14px; line-height: 1.5; margin-top: 8px; }
+  .pool-actions { flex-wrap: wrap; gap: 8px; }
+  .pool-actions strong, .candidates button { font-size: 12px; }
+  .candidates { gap: 6px; margin: 16px 0; }
+  .candidates button { padding-inline: 6px; }
+  .candidates button span { width: 18px; }
+  .rankings-heading { flex-wrap: wrap; }
+  .ranked-team { padding: 10px; }
+  .ranked-team ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ranked-team b { min-width: 30px; width: 30px; font-size: 16px; }
+  .ranked-team h3 { font-size: 12px; }
+  .ranked-team button { min-width: 100px; text-align: center; padding: 0 6px; }
+  .optimizer-footer .primary { width: 100%; }
+}
+@media (max-width: 420px) {
+  .ranked-team ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

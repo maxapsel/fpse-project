@@ -1,0 +1,3 @@
+(executable
+ (name main)
+ (libraries pokelab utils dream lwt.unix yojson unix))
