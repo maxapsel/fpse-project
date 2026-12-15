@@ -51,7 +51,7 @@ let replace dir contents =
       Lwt.fail exn)
 
 let write_latest ~directory:(SaveDirectory dir) ~opponent_name game =
-  if String.length opponen_name > 128 then
+  if String.length opponent_name > 128 then
     Lwt.return_error
       {
         operation = Write_save;
