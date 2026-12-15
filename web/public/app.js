@@ -94,6 +94,7 @@ async function start() {
 async function labClick(button) {
   const data = button.dataset;
   const selection = lab[currentSide(lab)];
+  if (data.browse !== undefined) return openPicker(selection, "roster");
   if (data.pick !== undefined) return openPicker(selection, "roster", Number(data.pick));
   if (data.bag !== undefined) return openPicker(selection, "bag", Number(data.bag));
   if (data.mode) await chooseMode(lab, data.mode);
@@ -203,7 +204,7 @@ main.addEventListener("input", ({ target }) => {
     lab.trainerSearch = target.value;
     main.querySelector(".trainer-list").innerHTML = trainerRows(lab);
   }
-  if (target.hasAttribute("data-opt-search")) optimizerInput(target, lab.optimizer);
+  if (target.closest(".pool-filters")) optimizerInput(target, lab.optimizer);
 });
 
 async function initialize() {

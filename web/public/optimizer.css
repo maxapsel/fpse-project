@@ -50,9 +50,10 @@
 .optimizer-grid h2 { font-size: 20px; line-height: 24px; color: var(--ink); }
 .optimizer-grid section > p { line-height: 16px; margin-top: 12px; }
 
-.candidate-pool input {
-  display: block;
-  margin: 18px 0 20px;
+.pool-filters { display: flex; gap: 8px; margin: 18px 0; }
+.pool-filters select { min-width: 98px; padding-inline: 6px; }
+.pool-filters input {
+  min-width: 0;
   border: none;
   border-radius: 14px;
   background: var(--soft);
@@ -61,7 +62,7 @@
   font-weight: 600;
   width: 100%;
   height: 40px;
-  padding: 0 16px;
+  padding: 0 12px;
 }
 .candidate-pool input::placeholder { color: var(--accent); opacity: 1; }
 
@@ -69,8 +70,7 @@
 .pool-actions > :first-child { margin-right: auto; }
 .pool-actions strong { color: var(--accent); font-size: 13px; font-weight: 600; }
 .pool-actions .link { font-size: inherit; }
-.pool-actions:last-child { padding-right: 9%; }
-.candidate-pool > .pool-actions { padding-right: 17%; }
+.match-actions { margin-top: 12px; gap: 10px; }
 .optimizer-grid .pool-note { font-size: 12px; margin-top: 21px; }
 
 .candidates {
@@ -92,7 +92,8 @@
   background: var(--row);
 }
 .candidates button[aria-pressed="true"] { background: var(--soft); }
-.candidates button span { width: 25px; color: var(--caption); font-weight: 600; }
+.candidates button span { width: 20px; color: var(--caption); font-weight: 600; }
+.candidates button small { margin-left: auto; font-size: 10px; color: var(--caption); }
 .candidates button[aria-pressed="true"] span { color: var(--accent); }
 
 .rankings-heading { display: flex; justify-content: space-between; gap: 10px; }
@@ -148,9 +149,12 @@
 
 @media (max-width: 1270px) {
   .ranked-team ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .candidate-pool > .pool-actions, .pool-actions:last-child { padding: 0; }
   .rankings-heading button { margin-right: 0; }
   .candidates button { min-height: 40px; }
+}
+@media (min-width: 926px) and (max-width: 1120px), (max-width: 435px) {
+  .candidates button { flex-wrap: wrap; padding-block: 6px; font-size: 12px; }
+  .candidates button small { width: 100%; margin: 2px 0 0 20px; }
 }
 @media (max-width: 925px) {
   .optimizer-grid {
@@ -181,5 +185,7 @@
   .optimizer-footer .primary { width: 100%; }
 }
 @media (max-width: 420px) {
+  .pool-filters { flex-direction: column; }
+  .pool-filters select { min-height: 36px; }
   .ranked-team ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

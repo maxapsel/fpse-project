@@ -176,13 +176,13 @@ function trainerView(lab, first) {
 function slot(id, i) {
   const number = `<span class="slot-number">${pad(i+1)}</span>`;
   if (!id) return `<button class="slot vacant" data-pick="${i}">${number}＋ Add Pokémon</button>`;
-  const { name, types } = species(id);
+  const { name, types, stats } = species(id);
   return `<div class="slot">
     <button class="member" data-pick="${i}" aria-label="Change ${escape(name)}, slot ${i+1}">
       ${number}
       <strong>${escape(name)}</strong>
-      <span class="typing">${escape(types.join(" / "))}</span>
-      <span>Lv. 50</span>
+      <span class="typing">${escape(types.join(" / "))}</span>
+      <span>Lv. 50 · ${stats.hp} HP</span>
       <span class="artwork" data-type="${escape(types[0])}">${art(id)}</span>
     </button>
     <button class="remove" data-remove="${i}" aria-label="Remove ${escape(name)}">×</button>
@@ -212,10 +212,9 @@ function guide(lab, player, first) {
   return `<aside class="guidance">
     <p class="eyebrow">Step ${lab.step} of 2</p>
     <h2>${title}</h2>
-    <p>${player ? "Choose six Pokémon. Search the Pokédex to add or replace a pick. Slot 01 leads your team."
-      : "Pick exactly six Pokémon for your custom opponent. Slot 01 leads the team."}</p>
+    <p>Click a slot to change one pick or browse the Pokédex to edit all six. Slot 01 leads the team.</p>
     <div class="suggestion">
-      <strong>${!first && player ? "Prefer a little help?" : "Manual selection only"}</strong>
+      <strong>${first ? "Manual selection only" : "Prefer a little help?"}</strong>
       <p>${first ? "The optimizer is not available for the first team." : suggestion}</p>
     </div>
     <p class="eyebrow">${next}</p>
@@ -236,7 +235,7 @@ function manualView(lab, player, first) {
     <section>
       <div class="slot-head">
         <h2>${owner} Pokémon</h2><span>${count} / 6 selected</span>
-        <button data-pick="${Math.max(0, roster.indexOf(null))}">Search all ${catalog.species.length} Pokémon</button>
+        <button data-browse aria-haspopup="dialog">Browse all ${catalog.species.length} Pokémon ↗</button>
       </div>
       <div class="members">${roster.map(slot).join("")}</div>
       <div class="slot-head item-head">

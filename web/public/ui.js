@@ -1,11 +1,24 @@
+import { emblem } from "./emblems.js";
+
 // Catalog IDs are the common keys shared by setup, the team lab and battles.
 export let catalog;
 let speciesIndex, itemIndex;
 
+// The full CSV uses 999 for a complete refill and fractions for revives.
+function displayItem(entry) {
+  const description = {
+    "max-potion +999 HP": "Restore all HP",
+    "max-ether +999 PP": "Restore all PP for one move",
+    "max-revive Restore 1 HP": "Revive at full HP",
+    "revive Restore 1/2 HP": "Revive at half HP",
+  }[`${entry.id} ${entry.description}`];
+  return description ? { ...entry, description } : entry;
+}
+
 export function setCatalog(data) {
-  catalog = data;
+  catalog = { ...data, items: data.items.map(displayItem) };
   speciesIndex = new Map(data.species.map(entry => [entry.id, entry]));
-  itemIndex = new Map(data.items.map(entry => [entry.id, entry]));
+  itemIndex = new Map(catalog.items.map(entry => [entry.id, entry]));
 }
 
 export const species = id => speciesIndex.get(id);
@@ -25,9 +38,9 @@ function portrait(file, name) {
 }
 
 export function art(id) {
-  const name = species(id).name;
+  const { name, types } = species(id);
   const key = name.toLowerCase();
-  return portrait(artwork.has(key) && key, name);
+  return artwork.has(key) ? portrait(key, name) : emblem(types[0], id);
 }
 
 const trainers = {

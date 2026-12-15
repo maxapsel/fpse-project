@@ -8,10 +8,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { setCatalog } from "./public/ui.js";
+import { item, setCatalog } from "./public/ui.js";
 import { changeStep, createLab, labView } from "./public/lab.js";
 import { battleView } from "./public/battle.js";
-import { chosenTeam, optimizerClick } from "./public/optimizer.js";
+import { chosenTeam, createOptimizer, optimizerClick } from "./public/optimizer.js";
+import { pickSpecies } from "./public/picker.js";
+import { dexNumber, searchSpecies } from "./public/pokedex.js";
 import { confirmation, saveCard } from "./public/saves.js";
 
 test("the save card and confirmation distinguish empty, saved and unreadable slots", () => {
@@ -29,15 +31,19 @@ test("the save card and confirmation distinguish empty, saved and unreadable slo
   assert.match(confirmation("load", save, game), /lose unsaved progress/);
 });
 
-async function startServer(t, saves) {
+async function startServer(t, data) {
   const socket = createServer().listen(0, "127.0.0.1");
   await once(socket, "listening");
   const { port } = socket.address();
   socket.close();
   await once(socket, "close");
 
+  const saves = await mkdtemp(join(tmpdir(), "pokelab-test-"));
+  const env = { ...process.env, PORT: String(port), POKELAB_SAVES: saves };
+  if (data) env.POKELAB_DATA = data;
+  else delete env.POKELAB_DATA; // Exercise the server default even if the shell overrides it.
   const server = spawn("_build/default/web/main.exe", {
-    env: { ...process.env, PORT: String(port), POKELAB_DATA: "data/starter", POKELAB_SAVES: saves },
+    env,
     stdio: ["ignore", "ignore", "inherit"],
   });
   t.after(async () => {
@@ -47,21 +53,6 @@ async function startServer(t, saves) {
   await once(server, "spawn");
 
   const origin = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100 && server.exitCode === null; i++) {
-    const page = await fetch(origin).catch(() => null);
-    if (page) {
-      assert.equal(page.status, 200);
-      assert.match(await page.text(), /app\.js/);
-      return origin;
-    }
-    await delay(30);
-  }
-  assert.fail("Dream failed to start");
-}
-
-test("Pokélab web setup, legal actions and save continuity", async t => {
-  const saves = await mkdtemp(join(tmpdir(), "pokelab-test-"));
-  const origin = await startServer(t, saves);
   async function api(path, body, status = 200) {
     const response = await fetch(`${origin}/api/${path}`, body && {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -70,6 +61,100 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
     assert.equal(response.status, status, `${path} returned ${response.status} ${result?.error ?? ""}`);
     return result;
   }
+
+  for (let i = 0; i < 100 && server.exitCode === null; i++) {
+    const page = await fetch(origin).catch(() => null);
+    if (page) {
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /app\.js/);
+      return { api, saves };
+    }
+    await delay(30);
+  }
+  assert.fail("Dream failed to start");
+}
+
+test("team editing advances to empty slots and swaps existing picks without duplicates", () => {
+  const roster = [6, null, 9, null, 3, 25];
+  assert.equal(pickSpecies(roster, 1, 151), 3);
+  assert.equal(pickSpecies(roster, 3, 9), 2);
+  assert.deepEqual(roster, [6, 151, null, 9, 3, 25]);
+  assert.equal(pickSpecies(roster, 2, 122), 3);
+  assert.equal(pickSpecies(roster, 5, 6), 0);
+  assert.deepEqual(roster, [25, 151, 122, 9, 3, 6]);
+});
+
+test("the full catalog supports browsing and editing the optimizer pool across pages", async t => {
+  const { api } = await startServer(t);
+  const catalog = await api("catalog");
+  setCatalog(catalog);
+  const ids = query => searchSpecies({ query }).map(s => s.id);
+  for (const s of catalog.species) assert.deepEqual(ids(dexNumber(s.id)), [s.id]);
+  assert.deepEqual(ids("25"), [25]);
+  assert.deepEqual(ids("mr mime"), [122]);
+  assert.deepEqual(ids("Farfetch'd"), [83]);
+  assert.deepEqual(ids("Nidoran"), [29, 32]);
+  assert.deepEqual(ids("Nidoran f"), [29]);
+  assert.deepEqual(ids("missing"), []);
+  const water = searchSpecies({ type: "water", sort: "hp" });
+  assert.equal(water.length, 32);
+  assert.equal(water[0].name, "Lapras");
+  assert.ok(water.every(s => s.types.includes("water")));
+  const iceBeam = searchSpecies({ type: "water", query: "ice beam" });
+  assert.ok(iceBeam.length > 0 && iceBeam.length < water.length);
+  assert.ok(iceBeam.every(s => s.moves.some(m => m.id === "ice-beam")));
+  assert.equal(item("max-revive").description, "Revive at full HP");
+  assert.equal(item("max-ether").description, "Restore all PP for one move");
+  assert.equal(item("max-potion").description, "Restore all HP");
+
+  const ui = createOptimizer();
+  const click = opt => optimizerClick({ dataset: { opt } }, ui);
+  ui.type = "water";
+  await click("next");
+  await click("only");
+  assert.deepEqual(ui.pool, new Set(water.map(s => s.id)));
+  ui.query = "ice beam";
+  await click("exclude");
+  assert.equal(ui.pool.size, water.length - iceBeam.length);
+  await click("add");
+  assert.equal(ui.pool.size, water.length);
+  await click("reset");
+  assert.equal(ui.page, 0);
+  assert.equal(searchSpecies(ui).length, 151);
+  assert.equal(ui.pool.size, water.length);
+});
+
+test("the default catalog supports full-pool optimization and battles with new species and items", async t => {
+  const { api } = await startServer(t);
+  const catalog = await api("catalog");
+  setCatalog(catalog);
+  const { species, items, trainers } = catalog;
+  const pool = species.map(s => s.id);
+  assert.deepEqual(pool, Array.from({ length: 151 }, (_, i) => i + 1));
+  for (const s of species) {
+    assert.equal(s.moves.length, 4, s.name);
+    assert.equal(new Set(s.moves.map(m => m.id)).size, 4, s.name);
+  }
+  assert.equal(new Set(species.flatMap(s => s.moves.map(m => m.id))).size, 49);
+  assert.equal(items.length, 14);
+  assert.deepEqual(trainers.map(t => t.id).sort(), ["kanto-blue", "kanto-red"]);
+
+  const player = {
+    roster: [151, 1, 29, 32, 83, 122],
+    bag: ["hyper-potion", "max-potion", "max-ether", "max-revive", "antidote", "burn-heal"],
+  };
+  const { recommendations } = await api("recommend", { against: player, pool });
+  assert.equal(recommendations.length, 3);
+  const game = await api("start", { player, opponent: recommendations[0], difficulty: "easy" });
+  assert.deepEqual(game.battle.player.roster, player.roster);
+  assert.deepEqual(game.battle.player.bag, player.bag);
+  assert.deepEqual(game.battle.opponent.roster, recommendations[0].roster);
+  assert.match(battleView(game, "Opponent", {}), /Earthquake/);
+  assert.match(battleView(game, "Opponent", { tab: "bag" }), /Max Revive/);
+});
+
+test("Pokélab web setup, legal actions and save continuity", async t => {
+  const { api, saves } = await startServer(t, "data/starter");
 
   assert.equal(await api("save"), null);
   await api("load", undefined, 400);
