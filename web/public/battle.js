@@ -1,3 +1,4 @@
+import { conditionIcon, typeIcon } from "./emblems.js";
 import { art, escape, item, itemArt, pad, species, titleCase } from './ui.js';
 
 const conditions = {
@@ -31,8 +32,8 @@ function conditionText(status) {
   }[status];
 }
 
-function badge(label, kind) {
-  return `<span class="badge ${escape(kind)}">${escape(label)}</span>`;
+function badge(label, kind, icon = '') {
+  return `<span class="badge ${escape(kind)}">${icon}${escape(label)}</span>`;
 }
 
 function fighter(team, side, label) {
@@ -49,7 +50,7 @@ function fighter(team, side, label) {
       <div><strong>${escape(current.name)}</strong><small>Lv. 50</small></div>
       <div class="hp-track"><span class="${color}" style="width: ${percent}%"></span></div>
       <div>${current.hp} / ${current.maxHp} HP
-        ${status === 'healthy' ? '' : badge(statusName(status), status.replace(/\d$/, ''))}
+        ${status === 'healthy' ? '' : badge(statusName(status), status.replace(/\d$/, ''), conditionIcon(status))}
       </div>
     </div>
   </div>`;
@@ -60,7 +61,7 @@ function guide(available) {
     <h2>Know your status</h2>
     <p>Burn and poison deal damage at the end of each turn.</p>
     <dl>${Object.entries(conditions).map(([name, detail]) => `
-      <dt class="badge ${name.toLowerCase()}">${name}</dt><dd>${detail}</dd>`).join('')}
+      <dt class="badge ${name.toLowerCase()}">${conditionIcon(name.toLowerCase())}${name}</dt><dd>${detail}</dd>`).join('')}
     </dl>
     <footer>
       ${available ? '<button class="hint" data-tab="bag">Need a cure? Open your bag.</button>' : ''}
@@ -194,11 +195,11 @@ function moveCards(pokemon, actions) {
 
   return pokemon.moves.map((move, index) => {
     const action = actions.find(a => a.type === 'move' && a.slot === index + 1);
-    const kind = move.power ? move.element : 'status';
-    const power = move.power ? `${move.power} power` : move.description || titleCase(move.element);
+    const kind = move.element;
+    const power = move.power ? `${move.power} power` : 'Status · ' + (move.description || titleCase(move.element));
     const accuracy = move.accuracy == null ? 'Always hits' : `${Math.round(move.accuracy * 100)}% accuracy`;
     return `<button class="move" ${command(action)} title="${escape(move.description)}">
-      <span>${escape(move.name)}${badge(kind, kind)}</span>
+      <span>${escape(move.name)}${badge(kind, kind, typeIcon(move.element))}</span>
       <span class="detail">${escape(power)} · ${accuracy}<small>${pokemon.pp[index]} / ${move.maxPp} PP</small></span>
     </button>`;
   }).join('');
@@ -217,13 +218,15 @@ function switchCards(team, actions, quick) {
     const action = actions.find(a => (a.type === 'switch' || a.type === 'replace') && a.slot === slot);
     const ready = !current && hp === pokemon.maxHp && status === 'healthy';
     const details = escape(hpSummary(pokemon));
+    const icon = hp ? conditionIcon(status) : '';
+    const summary = icon ? details.replace(' · ', ' · ' + icon) : details;
     if (quick) return `<button ${command(action)} ${current ? 'aria-current="true"' : ''}
         class="${hp ? '' : 'fainted'}" aria-label="${action ? 'Switch to ' : ''}${escape(name)}, ${details}">
       <span class="portrait">${art(id)}</span>
-      <span>${escape(name)}<small>${ready ? 'Ready' : details.replace(' HP', '')}</small></span>
+      <span>${escape(name)}<small>${ready ? 'Ready' : summary.replace(' HP', '')}</small></span>
     </button>`;
     return `<button ${command(action)}>${escape(name)}
-      <span class="detail">${current ? 'Active · ' : ''}${details}</span>
+      <span class="detail">${current ? 'Active · ' : ''}${summary}</span>
     </button>`;
   }).join('');
 }

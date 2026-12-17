@@ -10,6 +10,7 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { item, itemArt, setCatalog, trainerInfo } from "./public/ui.js";
 import { changeStep, createLab, labView } from "./public/lab.js";
+import { typeIcon, conditionIcon } from "./public/emblems.js";
 import { battleView } from "./public/battle.js";
 import { chosenTeam, createOptimizer, optimizerClick, optimizerView } from "./public/optimizer.js";
 import { pickSpecies } from "./public/picker.js";
@@ -110,6 +111,10 @@ test("the full catalog supports browsing and editing the optimizer pool across p
   const { api } = await startServer(t);
   const catalog = await api("catalog");
   setCatalog(catalog);
+  const types = new Set(catalog.species.flatMap(s => s.types));
+  assert.equal(types.size, 15);
+  for (const type of types) assert.match(typeIcon(type), /class="glyph type-icon"/);
+  assert.match(labView(createLab("player"), "easy"), /glyph type-icon/);
   const ids = query => searchSpecies({ query }).map(s => s.id);
   for (const s of catalog.species) assert.deepEqual(ids(dexNumber(s.id)), [s.id]);
   assert.deepEqual(ids("25"), [25]);
@@ -179,7 +184,19 @@ test("the default catalog supports full-pool optimization and battles with new s
   assert.deepEqual(game.battle.player.roster, player.roster);
   assert.deepEqual(game.battle.player.bag, player.bag);
   assert.deepEqual(game.battle.opponent.roster, recommendations[0].roster);
-  assert.match(battleView(game, "Opponent", {}), /Earthquake/);
+  const fight = battleView(game, "Opponent", {});
+  assert.match(fight, /Earthquake/);
+  assert.equal(fight.match(/glyph type-icon/g).length, 4);
+  assert.equal(fight.match(/glyph condition-icon/g).length, 6);
+  assert.equal(conditionIcon("healthy"), "");
+  for (const status of ["burn", "freeze", "poison", "paralysis", "sleep2", "drowsy"]) {
+    const affected = structuredClone(game);
+    const side = affected.battle.player;
+    side.members[side.active - 1][1] = status;
+    const html = battleView(affected, "Opponent", {});
+    assert.equal(html.match(/glyph condition-icon/g).length, 8);
+    if (status === "sleep2") assert.match(html, /Sleep 2/);
+  }
   assert.match(battleView(game, "Opponent", { tab: "bag" }), /Max Revive/);
   assert.match(battleView(game, "Opponent", { tab: "bag" }), /\/art\/items\/max-potion\.png/);
 });

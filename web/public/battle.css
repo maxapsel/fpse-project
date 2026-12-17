@@ -136,11 +136,13 @@
 .hp-track span { height: 100%; background: var(--green); border-radius: inherit; }
 .hp-track .warning { background: #d9a147; }
 .hp-track .critical { background: #d7595b; }
-.hp-panel > div:last-child { min-height: 24px; }
+.hp-panel > div:last-child { flex-wrap: wrap; min-height: 24px; }
 
 .battle .badge {
-  display: inline-grid;
-  place-content: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   background: var(--neutral);
   color: var(--muted);
   font-size: 12px;
@@ -275,7 +277,7 @@
 
 .battle-side .guide { flex: 1; padding-block: 20px; }
 .guide p { margin-top: 8px; }
-.guide dl { display: grid; grid-template-columns: 84px 1fr; gap: 17px 14px; margin: 22px 0 27px; }
+.guide dl { display: grid; grid-template-columns: 96px 1fr; gap: 17px 14px; margin: 22px 0 27px; }
 .guide dd { align-self: center; }
 .guide .badge { background: #f3f2f7; text-transform: none; min-height: 27px; }
 .guide footer { border-top: 1px solid var(--line); padding-top: 14px; }

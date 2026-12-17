@@ -1,3 +1,4 @@
+import { typeIcon } from "./emblems.js";
 import { art, catalog, escape, item, itemArt, pad, species, teamNames, titleCase, trainerInfo } from "./ui.js";
 import { chosenTeam, createOptimizer, findTeams, optimizerView } from "./optimizer.js";
 
@@ -181,7 +182,8 @@ function slot(id, i) {
     <button class="member" data-pick="${i}" aria-label="Change ${escape(name)}, slot ${i+1}">
       ${number}
       <strong>${escape(name)}</strong>
-      <span class="typing">${escape(types.join(" / "))}</span>
+      <span class="typing">${types.map(type =>
+        `<span data-type="${escape(type)}">${typeIcon(type)}${escape(type)}</span>`).join("")}</span>
       <span>Lv. 50 · ${stats.hp} HP</span>
       <span class="artwork" data-type="${escape(types[0])}">${art(id)}</span>
     </button>

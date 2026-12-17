@@ -1,3 +1,4 @@
+import { typeIcon } from "./emblems.js";
 import { art, catalog, escape, item, itemArt, pad, species } from "./ui.js";
 import { dexNumber, searchSpecies, typeSelect } from "./pokedex.js";
 
@@ -10,7 +11,7 @@ function pokemonDetails({ id, name, types, moves, stats: values }, sort) {
   return `<span class="sprite">${art(id)}</span>
     <span class="pick-info">
       <span class="pick-name"><strong>${escape(name)}</strong> ${dexNumber(id)}
-        ${types.map(type => `<span data-type="${escape(type)}">${escape(type)}</span>`).join("")}
+        ${types.map(type => `<span data-type="${escape(type)}">${typeIcon(type)}${escape(type)}</span>`).join("")}
       </span>
       <small>${escape(moves.map(move => move.name).join(" · "))}</small>
     </span>

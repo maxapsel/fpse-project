@@ -25,3 +25,28 @@ export function emblem(type, id) {
     <text x="28" y="43" text-anchor="middle" fill="currentColor">#${String(Number(id)).padStart(3, "0")}</text>
   </svg>`;
 }
+
+const conditions = {
+  burn: "M12 2C13 8 4 9 5 15a7 7 0 0 0 14 0c0-3-1-5-3-7l-1 4Q16 5 12 2Z M10 21Q8 18 12 14Q16 18 14 21",
+  freeze: "M12 2v20M3 7l18 10M3 17 21 7M9 5l3 3 3-3M9 19l3-3 3 3M7 6v4l-4 1M17 18v-4l4-1M3 13l4 1v4M21 11l-4-1V6",
+  paralysis: "M13 2 6 13h5l-1 9 8-12h-6Z M3 5l2 2M19 17l2 2",
+  poison: "M7 17C1 14 3 3 12 3s11 11 5 14v4H7Z M10 18v3M14 18v3 M8 10a1.5 1.5 0 1 0 .01 0M16 10a1.5 1.5 0 1 0 .01 0",
+  sleep: "M10 5A8 8 0 1 0 20 15 9 9 0 0 1 10 5Z M15 3h6l-6 6h6",
+  drowsy: "M3 10Q12 20 21 10M6 13l-2 3M12 15v4M18 13l2 3M8 5h8",
+};
+
+function glyph(path, kind) {
+  return `<svg class="glyph ${kind}" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="${path}"/>
+  </svg>`;
+}
+
+export function typeIcon(type) {
+  return Object.hasOwn(paths, type) ? glyph(paths[type], "type-icon") : "";
+}
+
+export function conditionIcon(status) {
+  const key = status.replace(/^sleep[1-3]$/, "sleep");
+  return Object.hasOwn(conditions, key) ? glyph(conditions[key], "condition-icon") : "";
+}

@@ -78,7 +78,10 @@
 }
 .member .typing {
   text-transform: uppercase; font-size: 9px; font-weight: 700;
-  line-height: 11px; margin-top: 7px; margin-bottom: 16px;
+  display: flex; flex-direction: column; gap: 2px; margin: 4px 0 6px;
+}
+.member .typing [data-type], .pick-name [data-type] {
+  display: inline-flex; align-items: center; gap: 3px; color: var(--type-ink);
 }
 .slot-number { position: absolute; z-index: 1; top: 13px; left: 15px; font-weight: 500; color: var(--muted); }
 .slot.vacant { font-size: 14px; color: var(--accent); font-weight: 600; border: 1px dashed #babbc7; }
@@ -276,7 +279,7 @@ dialog:has(.pokedex) { width: min(860px, 94%); }
   .slot-number { left: 9px; top: 10px; font-size: 10px; }
   .member { padding: 0 10px; }
   .member strong { max-width: 100%; margin-top: 116px; font-size: 14px; }
-  .member .typing { margin: 3px 0 4px; }
+  .member .typing { flex-direction: row; flex-wrap: wrap; gap: 3px 6px; margin: 3px 0 4px; }
   .member > span:last-of-type { width: 100%; height: 106px; right: 0; top: 6px; }
   .artwork::before { inset: 2px 6px; }
   .remove { width: 29px; height: 29px; top: 5px; right: 5px; }

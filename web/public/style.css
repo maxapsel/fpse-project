@@ -240,3 +240,10 @@ main { margin-block: 28px 40px; }
   .settings .hints { font-size: 11px; }
   .setup > small { margin: 16px 0 0; }
 }
+
+.glyph {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+  vertical-align: middle;
+}
