@@ -98,7 +98,9 @@ let post path handler =
 let () =
   Random.self_init ();
   let catalog = load_catalog () in
-  let catalog_data = Catalog_json.to_json catalog in
+  let art_dir = Filename.concat public_dir "art" in
+  let has_art file = Sys.file_exists (Filename.concat art_dir file) in
+  let catalog_data = Catalog_json.to_json ~has_art catalog in
   let play f body = Lwt.return (Game_json.view catalog (f catalog body)) in
   Dream.run ~interface:"127.0.0.1" ~port:(int_of_string (env "PORT" "8080"))
   @@ Dream.router

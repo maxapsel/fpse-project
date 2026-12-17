@@ -131,6 +131,7 @@ test("the default catalog supports full-pool optimization and battles with new s
   const { species, items, trainers } = catalog;
   const pool = species.map(s => s.id);
   assert.deepEqual(pool, Array.from({ length: 151 }, (_, i) => i + 1));
+  assert.ok(species.every(s => s.portrait), "every Gen I species has a portrait");
   for (const s of species) {
     assert.equal(s.moves.length, 4, s.name);
     assert.equal(new Set(s.moves.map(m => m.id)).size, 4, s.name);

@@ -29,8 +29,6 @@ export const titleCase = value => value.charAt(0).toUpperCase() + value.slice(1)
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escape = value => String(value).replace(/[&<>"']/g, ch => entities[ch]);
 
-const artwork = new Set(["charizard", "blastoise", "venusaur", "pikachu", "gengar", "snorlax"]);
-
 function portrait(file, name) {
   return file
     ? `<img class="art" src="/art/${file}.png" alt="">`
@@ -38,9 +36,8 @@ function portrait(file, name) {
 }
 
 export function art(id) {
-  const { name, types } = species(id);
-  const key = name.toLowerCase();
-  return artwork.has(key) ? portrait(key, name) : emblem(types[0], id);
+  const { name, types, portrait: file } = species(id);
+  return file ? portrait(encodeURIComponent(file), name) : emblem(types[0], id);
 }
 
 const trainers = {

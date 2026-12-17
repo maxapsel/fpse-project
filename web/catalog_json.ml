@@ -62,8 +62,16 @@ let move_json catalog (MoveID id as move_id) =
         `String (String.concat " · " (List.map describe_effect m.effects)) );
     ]
 
-let species_json catalog s =
+let species_json ~has_art catalog s =
   let (SpeciesID id) = s.species_id in
+  let portrait =
+    let name = String.lowercase_ascii s.species_name in
+    let number = string_of_int id in
+    if has_art (number ^ ".png") then `String number
+    else if String.for_all (function 'a' .. 'z' -> true | _ -> false) name
+            && has_art (name ^ ".png") then `String name
+    else `Null
+  in
   let types = match s.typing with Mono a -> [ a ] | Dual (a, b) -> [ a; b ] in
   let multiplier attacking =
     let (TypeMultiplier n) = effectiveness ~attacking ~defending:s.typing in
@@ -84,6 +92,7 @@ let species_json catalog s =
     [
       ("id", `Int id);
       ("name", `String s.species_name);
+      ("portrait", portrait);
       ("types", list (fun t -> `String (element t)) types);
       ( "multipliers",
         `Assoc
@@ -143,11 +152,11 @@ let trainer_json catalog trainer =
     :: ("name", `String trainer.trainer_name)
     :: Yojson.Safe.Util.to_assoc (Team.to_json team))
 
-let to_json catalog : Yojson.Safe.t =
+let to_json ~has_art catalog : Yojson.Safe.t =
   `Assoc
     [
       ("difficulties", list (fun (name, _) -> `String name) difficulties);
-      ("species", list (species_json catalog) (all_species catalog));
+      ("species", list (species_json ~has_art catalog) (all_species catalog));
       ("items", list item_json (all_items catalog));
       ("trainers", list (trainer_json catalog) (all_trainers catalog));
     ]
