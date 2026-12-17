@@ -154,6 +154,25 @@ main { margin-block: 28px 40px; }
   display: block; font-size: 19px; font-weight: 600; margin: 10px 0;
 }
 .saved.has-save { border-color: #d5cdf8; scroll-margin: 24px; }
+.saved-team {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  max-width: 313px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.saved-team li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--neutral);
+  border-radius: 10px;
+  padding: 3px;
+}
+.saved-team :is(.art, .emblem) { width: 100%; height: 100%; }
+.save-confirm .saved-team li { background: white; }
 .saved button { flex: none; height: 44px; width: 161px; }
 .save-confirm { overflow-wrap: anywhere; }
 .save-confirm h2 { font-size: 22px; }

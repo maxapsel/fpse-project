@@ -1,7 +1,15 @@
-import { escape, pad, titleCase } from "./ui.js";
+import { art, escape, pad, species, titleCase } from "./ui.js";
 
 function matchup(name, round) {
   return `You vs. ${escape(name || "Opponent")} · Turn ${pad(round)}`;
+}
+
+function savedTeam(roster) {
+  if (!Array.isArray(roster) || roster.length !== 6 || !roster.every(species)) return "";
+  return `<ul class="saved-team" aria-label="Your saved team">${roster.map(id => {
+    const name = escape(species(id).name);
+    return `<li title="${name}" aria-label="${name}">${art(id)}</li>`;
+  }).join("")}</ul>`;
 }
 
 function details(save) {
@@ -10,7 +18,8 @@ function details(save) {
     ? `Saved <time datetime="${when.toISOString()}">${when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>`
     : "Save time unavailable";
   return `<strong>${matchup(save.opponentName, save.round)}</strong>
-    <span>${escape(titleCase(save.difficulty))} · ${time}</span>`;
+    <span>${escape(titleCase(save.difficulty))} · ${time}</span>
+    ${savedTeam(save.roster)}`;
 }
 
 // The server returns null for an empty slot. An unavailable preview is a

@@ -37,8 +37,15 @@ let saved_view catalog ~preview { Save.game; opponent_name; saved_at_ms } =
   if not preview then Game_json.view catalog (opponent_name, game)
   else
     let (Types.RoundNumber round) = view.battle_view.round_number in
+    let roster =
+      Team.Roster.to_list view.battle_view.player_team.members
+      |> List.map (fun (member : Battle.combatant) ->
+          let (Types.SpeciesID id) = member.species_id in
+          `Int id)
+    in
     `Assoc
       [
+        ("roster", `List roster);
         ("round", `Int round);
         ("difficulty", `String difficulty);
         ("opponentName", `String opponent_name);

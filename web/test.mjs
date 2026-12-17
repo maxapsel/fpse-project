@@ -264,7 +264,12 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   const summary = await api("save", { game });
   const { savedAt } = summary;
   assert.ok(Number.isSafeInteger(savedAt) && savedAt > 0);
-  assert.deepEqual(summary, { round: 2, difficulty: "easy", opponentName: "Blue", savedAt });
+  assert.deepEqual(summary, { round: 2, difficulty: "easy", opponentName: "Blue", savedAt, roster: manual.roster });
+  for (const html of [saveCard(summary), confirmation("load", summary, game), confirmation("save", summary, game)]) {
+    const portraits = Array.from(html.matchAll(/\/art\/pokemon\/(\d+)\.png/g), match => Number(match[1]));
+    assert.deepEqual(portraits, manual.roster);
+  }
+  assert.doesNotMatch(saveCard({ ...summary, roster: [999] }), /saved-team/);
   assert.deepEqual(await api("save"), summary);
   const snapshot = await readFile(path, "utf8");
   const { actions, ...session } = game;
