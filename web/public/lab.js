@@ -1,4 +1,4 @@
-import { art, catalog, escape, item, pad, species, teamNames, titleCase, trainerInfo } from "./ui.js";
+import { art, catalog, escape, item, itemArt, pad, species, teamNames, titleCase, trainerInfo } from "./ui.js";
 import { chosenTeam, createOptimizer, findTeams, optimizerView } from "./optimizer.js";
 
 const otherSide = side => side === "player" ? "opponent" : "player";
@@ -243,9 +243,14 @@ function manualView(lab, player, first) {
         <span>HP recovery · Status healing · Revive &amp; PP</span>
       </div>
       <div class="bag-slots">
-        ${bag.map((id, i) => `<button data-bag="${i}" aria-label="Change ${escape(item(id).name)}, item ${i+1}">
-          ${escape(item(id).name)}<small>${escape(item(id).description)}</small>
-        </button>`).join("")}
+        ${bag.map((id, i) => {
+          const entry = item(id);
+          return `<button data-bag="${i}" aria-label="Change ${escape(entry.name)}, item ${i+1}">
+            ${itemArt(entry)}
+            <span class="bag-item-info"><strong>${escape(entry.name)}</strong>
+              <small>${escape(entry.description)}</small></span>
+          </button>`;
+        }).join("")}
       </div>
     </section>
     ${guide(lab, player, first)}

@@ -1,4 +1,4 @@
-import { art, escape, item, pad, species, titleCase } from './ui.js';
+import { art, escape, item, itemArt, pad, species, titleCase } from './ui.js';
 
 const conditions = {
   Burn: 'Lose ¹⁄₁₆ max HP per turn.',
@@ -247,7 +247,8 @@ function bagCards(team, actions, selected) {
     const entry = item(id);
     const available = actions.some(a => a.type === 'item' && a.slot === slot);
     const disabled = team.used.includes(slot) ? 'Used' : 'No valid target';
-    return `<button data-item="${slot}" title="${escape(entry.description)}" ${available ? '' : 'disabled'}>${escape(entry.name)}
+    return `<button data-item="${slot}" title="${escape(entry.description)}" ${available ? '' : 'disabled'}>
+      <span class="battle-item">${itemArt(entry)}${escape(entry.name)}</span>
       <span class="detail">${available ? escape(entry.description) : disabled}</span>
     </button>`;
   }).join('');

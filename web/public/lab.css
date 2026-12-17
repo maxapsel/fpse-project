@@ -100,10 +100,17 @@
 .item-head span:last-child { margin-left: auto; width: 43%; }
 .bag-slots { grid-template-columns: repeat(6,minmax(0,1fr)); }
 .bag-slots button {
-  border-radius: 11px; padding: 15px 11px; min-height: 82px;
+  border-radius: 11px; padding: 12px 9px; min-height: 92px;
   color: var(--ink); font-size: 12px; font-weight: 600;
-  text-align: left; display: flex; flex-direction: column; gap: 13px;
+  text-align: left; display: flex; align-items: flex-start; flex-direction: column; gap: 8px;
 }
+.item-icon {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center;
+  border-radius: 9px; background: var(--neutral); color: var(--accent); font-weight: 700;
+}
+.item-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bag-item-info { min-width: 0; }
+.bag-item-info strong { display: block; font-size: 11px; }
 .bag-slots small { display: block; color: var(--muted); font-weight: 400; font-size: 10px; }
 
 /* Preset trainers */
@@ -213,7 +220,7 @@ dialog:has(.pokedex) { width: min(860px, 94%); }
   .artwork { width: 46%; }
   .member .typing { font-size: 8px; }
   .bag-slots { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .bag-slots button { min-height: 64px; gap: 7px; }
+  .bag-slots button { min-height: 84px; gap: 7px; }
   .guidance h2 + p { min-height: 0; margin-bottom: 26px; }
   .next-info { min-height: 0; margin-bottom: 30px; }
 }
@@ -272,7 +279,8 @@ dialog:has(.pokedex) { width: min(860px, 94%); }
   .remove { width: 29px; height: 29px; top: 5px; right: 5px; }
   .item-head { margin-top: 24px; }
   .item-head span:last-child { display: none; }
-  .bag-slots button { font-size: 11px; padding: 12px 8px; }
+  .bag-slots button { font-size: 11px; padding: 10px 8px; }
+  .bag-slots .item-icon { width: 28px; height: 28px; }
   .lab-actions, .trainers + .lab-actions { margin-top: 24px; flex-direction: column; gap: 14px; font-size: 12px; }
   .lab-actions .primary { text-align: center; width: 100%; }
   .lab-actions + .link { margin-top: 22px; }

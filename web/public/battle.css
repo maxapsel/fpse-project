@@ -191,6 +191,8 @@
 }
 
 .battle-choices button:disabled { opacity: .6; }
+.battle-item { display: flex; align-items: center; gap: 10px; }
+.battle-item .item-icon { width: 34px; height: 34px; }
 .battle-choices .badge { min-width: 86px; }
 .battle-choices .detail {
   font-size: 12px;

@@ -1,4 +1,4 @@
-import { art, catalog, escape, item, pad, species } from "./ui.js";
+import { art, catalog, escape, item, itemArt, pad, species } from "./ui.js";
 import { dexNumber, searchSpecies, typeSelect } from "./pokedex.js";
 
 const stats = [
@@ -26,9 +26,12 @@ function choices(matches, roster, draft, slot, sort) {
     const selected = draft[slot] === id;
     const text = selected ? "Selected ✓" : roster && other !== -1
       ? (draft[slot] == null ? "Move " : "Swap ") + pad(other + 1) : "Choose →";
+    const itemEntry = roster ? null : item(id);
     return `<button class="pick-option" data-choice="${escape(id)}" aria-pressed="${selected}">
       ${roster ? pokemonDetails(entry, sort)
-        : `<span><strong>${escape(name)}</strong>${escape(entry.description)}</span>`}
+        : `<span class="sprite">${itemArt(itemEntry)}</span>
+          <span class="item-option-info"><strong>${escape(name)}</strong>
+            <small>${escape(entry.description)}</small></span>`}
       <span>${text}</span>
     </button>`;
   }).join("") || '<p class="empty">No matches. Try another search or clear the filters.</p>';

@@ -29,6 +29,13 @@ export const titleCase = value => value.charAt(0).toUpperCase() + value.slice(1)
 const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const escape = value => String(value).replace(/[&<>"']/g, ch => entities[ch]);
 
+export function itemArt(entry) {
+  const image = entry.sprite
+    ? `<img src="/art/items/${encodeURIComponent(entry.sprite)}" alt="">`
+    : escape(entry.name.slice(0, 1).toUpperCase());
+  return `<span class="item-icon" aria-hidden="true">${image}</span>`;
+}
+
 function portrait(file, name) {
   return file
     ? `<img class="art" src="/art/${file}.png" alt="">`

@@ -100,7 +100,13 @@ let () =
   let catalog = load_catalog () in
   let art_dir = Filename.concat public_dir "art" in
   let has_art file = Sys.file_exists (Filename.concat art_dir file) in
-  let catalog_data = Catalog_json.to_json ~has_art catalog in
+  let item_art_dir = Filename.concat art_dir "items" in
+  let has_item_art id extension =
+    String.for_all (function 'a' .. 'z' | '-' -> true | _ -> false) id
+    && (extension = ".png" || extension = ".svg")
+    && Sys.file_exists (Filename.concat item_art_dir (id ^ extension))
+  in
+  let catalog_data = Catalog_json.to_json ~has_art ~has_item_art catalog in
   let play f body = Lwt.return (Game_json.view catalog (f catalog body)) in
   Dream.run ~interface:"127.0.0.1" ~port:(int_of_string (env "PORT" "8080"))
   @@ Dream.router

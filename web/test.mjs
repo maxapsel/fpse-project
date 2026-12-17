@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { item, setCatalog } from "./public/ui.js";
+import { item, itemArt, setCatalog } from "./public/ui.js";
 import { changeStep, createLab, labView } from "./public/lab.js";
 import { battleView } from "./public/battle.js";
 import { chosenTeam, createOptimizer, optimizerClick } from "./public/optimizer.js";
@@ -106,6 +106,9 @@ test("the full catalog supports browsing and editing the optimizer pool across p
   assert.equal(item("max-revive").description, "Revive at full HP");
   assert.equal(item("max-ether").description, "Restore all PP for one move");
   assert.equal(item("max-potion").description, "Restore all HP");
+  assert.equal(item("potion").sprite, "potion.png");
+  assert.equal(item("wake-tonic").sprite, "wake-tonic.png");
+  assert.match(itemArt(item("wake-tonic")), /\/art\/items\/wake-tonic\.png/);
 
   const ui = createOptimizer();
   const click = opt => optimizerClick({ dataset: { opt } }, ui);
@@ -152,6 +155,7 @@ test("the default catalog supports full-pool optimization and battles with new s
   assert.deepEqual(game.battle.opponent.roster, recommendations[0].roster);
   assert.match(battleView(game, "Opponent", {}), /Earthquake/);
   assert.match(battleView(game, "Opponent", { tab: "bag" }), /Max Revive/);
+  assert.match(battleView(game, "Opponent", { tab: "bag" }), /\/art\/items\/max-potion\.png/);
 });
 
 test("Pokélab web setup, legal actions and save continuity", async t => {

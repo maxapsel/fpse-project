@@ -127,8 +127,13 @@ let species_json ~has_art catalog s =
       ("moves", list (move_json catalog) [ move1; move2; move3; move4 ]);
     ]
 
-let item_json item =
+let item_json ~has_item_art item =
   let (ItemID id) = item.item_id in
+  let sprite =
+    if has_item_art id ".png" then `String (id ^ ".png")
+    else if has_item_art id ".svg" then `String (id ^ ".svg")
+    else `Null
+  in
   let description =
     match item.item_effect with
     | Restore_hp (HP n) -> Printf.sprintf "+%d HP" n
@@ -142,6 +147,7 @@ let item_json item =
       ("id", `String id);
       ("name", `String item.item_name);
       ("description", `String description);
+      ("sprite", sprite);
     ]
 
 let trainer_json catalog trainer =
@@ -152,12 +158,12 @@ let trainer_json catalog trainer =
     :: ("name", `String trainer.trainer_name)
     :: Yojson.Safe.Util.to_assoc (Team.to_json team))
 
-let to_json ~has_art catalog : Yojson.Safe.t =
+let to_json ~has_art ~has_item_art catalog : Yojson.Safe.t =
   `Assoc
     [
       ("difficulties", list (fun (name, _) -> `String name) difficulties);
       ("species", list (species_json ~has_art catalog) (all_species catalog));
-      ("items", list item_json (all_items catalog));
+      ("items", list (item_json ~has_item_art) (all_items catalog));
       ("trainers", list (trainer_json catalog) (all_trainers catalog));
     ]
 
