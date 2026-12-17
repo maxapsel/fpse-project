@@ -36,28 +36,40 @@ export function itemArt(entry) {
   return `<span class="item-icon" aria-hidden="true">${image}</span>`;
 }
 
-function portrait(file, name) {
+function portrait(folder, file, name) {
   return file
-    ? `<img class="art" src="/art/${file}.png" alt="">`
+    ? `<img class="art" src="/art/${folder}/${file}.png" alt="">`
     : `<span class="monogram" aria-hidden="true">${escape(name.slice(0, 2).toUpperCase())}</span>`;
 }
 
 export function art(id) {
   const { name, types, portrait: file } = species(id);
-  return file ? portrait(encodeURIComponent(file), name) : emblem(types[0], id);
+  return file ? portrait("pokemon", encodeURIComponent(file), name) : emblem(types[0], id);
 }
 
 const trainers = {
-  blue: ["Indigo Plateau", "Champion"],
-  sabrina: ["Saffron City", "Psychic specialist"],
+  brock: ["Pewter City", "Rock specialist"],
+  misty: ["Cerulean City", "Water specialist"],
+  "lt. surge": ["Vermilion City", "Electric specialist", "surge"],
+  erika: ["Celadon City", "Grass specialist"],
   koga: ["Fuchsia City", "Poison specialist"],
+  sabrina: ["Saffron City", "Psychic specialist"],
+  blaine: ["Cinnabar Island", "Fire specialist"],
+  giovanni: ["Viridian City", "Ground specialist"],
+  lorelei: ["Elite Four", "Ice specialist"],
+  bruno: ["Elite Four", "Fighting specialist"],
+  agatha: ["Elite Four", "Ghost specialist"],
+  lance: ["Elite Four", "Dragon specialist"],
+  blue: ["Indigo Plateau", "Champion"],
+  red: ["Indigo Plateau", "Champion"],
 };
 
 export function trainerInfo(trainer) {
   const name = trainer.name.replace(/^Kanto /i, "");
   const key = name.toLowerCase();
-  const [place, role] = Object.hasOwn(trainers, key) ? trainers[key] : ["Kanto", "Trainer"];
-  return { name, place, role, sprite: portrait(Object.hasOwn(trainers, key) && key, name) };
+  const known = Object.hasOwn(trainers, key);
+  const [place, role, sprite] = known ? trainers[key] : ["Kanto", "Trainer"];
+  return { name, place, role, sprite: portrait("trainers", known && (sprite ?? key), name) };
 }
 
 export function teamNames(team, wrap = false) {

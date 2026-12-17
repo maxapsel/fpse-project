@@ -99,7 +99,8 @@ let () =
   Random.self_init ();
   let catalog = load_catalog () in
   let art_dir = Filename.concat public_dir "art" in
-  let has_art file = Sys.file_exists (Filename.concat art_dir file) in
+  let pokemon_dir = Filename.concat art_dir "pokemon" in
+  let has_art file = Sys.file_exists (Filename.concat pokemon_dir file) in
   let item_art_dir = Filename.concat art_dir "items" in
   let has_item_art id extension =
     String.for_all (function 'a' .. 'z' | '-' -> true | _ -> false) id

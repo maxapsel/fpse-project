@@ -20,7 +20,7 @@ export function setupView({ difficulty, first }, save, justSaved = false) {
       <p class="eyebrow">${count} Pokémon. Endless possibilities.</p>
       <h2>Welcome back<br>to Kanto.</h2>
       <p class="sub">The original generation.<br>An entirely new game plan.</p>
-      <div class="showcase-art"><img src="/art/charizard.png" alt="Charizard"></div>
+      <div class="showcase-art"><img src="/art/pokemon/6.png" alt="Charizard"></div>
       <p class="showcase-foot"><span>GEN 1</span>Made for the strategist in you.</p>
     </section>
     ${saveCard(save, justSaved)}

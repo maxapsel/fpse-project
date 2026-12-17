@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { item, itemArt, setCatalog } from "./public/ui.js";
+import { item, itemArt, setCatalog, trainerInfo } from "./public/ui.js";
 import { changeStep, createLab, labView } from "./public/lab.js";
 import { battleView } from "./public/battle.js";
 import { chosenTeam, createOptimizer, optimizerClick } from "./public/optimizer.js";
@@ -84,6 +84,28 @@ test("team editing advances to empty slots and swaps existing picks without dupl
   assert.deepEqual(roster, [25, 151, 122, 9, 3, 6]);
 });
 
+test("trainer cards resolve their portrait filenames", () => {
+  const portraits = {
+    Brock: "brock.png",
+    Misty: "misty.png",
+    "Lt. Surge": "surge.png",
+    Erika: "erika.png",
+    Koga: "koga.png",
+    Sabrina: "sabrina.png",
+    Blaine: "blaine.png",
+    Giovanni: "giovanni.png",
+    Lorelei: "lorelei.png",
+    Bruno: "bruno.png",
+    Agatha: "agatha.png",
+    Lance: "lance.png",
+    Blue: "blue.png",
+    "Kanto Red": "red.png",
+  };
+  for (const [name, filename] of Object.entries(portraits)) {
+    assert.ok(trainerInfo({ name }).sprite.includes(`/art/trainers/${filename}`), name);
+  }
+});
+
 test("the full catalog supports browsing and editing the optimizer pool across pages", async t => {
   const { api } = await startServer(t);
   const catalog = await api("catalog");
@@ -134,7 +156,7 @@ test("the default catalog supports full-pool optimization and battles with new s
   const { species, items, trainers } = catalog;
   const pool = species.map(s => s.id);
   assert.deepEqual(pool, Array.from({ length: 151 }, (_, i) => i + 1));
-  assert.ok(species.every(s => s.portrait), "every Gen I species has a portrait");
+  assert.ok(species.every(s => s.portrait === String(s.id)), "every Gen I portrait uses its Pokédex number");
   for (const s of species) {
     assert.equal(s.moves.length, 4, s.name);
     assert.equal(new Set(s.moves.map(m => m.id)).size, 4, s.name);
