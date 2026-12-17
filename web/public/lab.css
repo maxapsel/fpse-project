@@ -142,7 +142,10 @@
 .trainers .guidance { min-height: 568px; }
 .trainers .guidance h2 { margin-top: 23px; }
 .trainers ol { list-style: none; padding: 0; display: grid; gap: 8px; }
+.trainers li > :is(.art, .emblem) { width: 36px; height: 36px; }
+.trainers li span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .trainers li {
+  display: flex; align-items: center; gap: 10px; padding-block: 3px;
   padding-inline: 14px; line-height: 30px; border-radius: 14px;
   background: var(--neutral); color: var(--ink); font-size: 13px;
 }

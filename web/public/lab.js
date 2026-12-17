@@ -164,7 +164,7 @@ function trainerView(lab, first) {
       <h2>${escape(name)} · ${place}</h2>
       <p>${first ? "A preset trainer team. Confirm it before building your own team."
         : "A preset trainer team to challenge your confirmed six."}</p>
-      <ol>${lab.trainer.roster.map((id, i) => `<li>${pad(i+1)} ${escape(species(id).name)}</li>`).join("")}</ol>
+      <ol>${lab.trainer.roster.map((id, i) => `<li><span>${pad(i+1)}</span>${art(id)}${escape(species(id).name)}</li>`).join("")}</ol>
       <h3>${first ? "Your team comes next" : "Your team is confirmed"}</h3>
       <p>${first ? "Pick six manually, or optimize a full team from your chosen Pokémon pool."
         : teamNames(lab.player, true)}</p>

@@ -14,8 +14,27 @@
   padding: 16px 20px 9px;
 }
 
-.locked-team > div { align-self: flex-start; }
-.locked-team p { color: var(--ink); font-size: 16px; font-weight: 600; margin-top: 15px; }
+.locked-team > div { flex: 1; width: 100%; min-width: 0; }
+.roster-preview, .score-bag {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 6px;
+}
+.roster-preview li, .score-bag li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.roster-preview :is(.art, .emblem) { width: 34px; height: 34px; flex: none; }
+.score-bag li, .score-details .roster-preview li {
+  background: var(--neutral); padding: 4px 8px; border-radius: 9px;
+}
 .locked-team .link { min-width: 150px; text-align: left; }
 .optimizer .primary, .ranked-team button {
   border-radius: 14px;
@@ -82,18 +101,23 @@
   margin: 20px 0 26px;
 }
 .candidates button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 12px 32px minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  padding: 0 9px;
+  column-gap: 5px;
+  padding: 5px 7px;
   text-align: left;
-  border-radius: 6px;
-  min-height: 28px;
+  border-radius: 8px;
   color: var(--ink);
   background: var(--row);
 }
+.candidates button > :is(span, .art, .emblem) { grid-row: 1 / 3; }
+.candidates button :is(.art, .emblem) { width: 32px; height: 32px; }
+.candidates strong { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.candidates button small { grid-column: 3; font-size: 10px; color: var(--caption); }
 .candidates button[aria-pressed="true"] { background: var(--soft); }
-.candidates button span { width: 20px; color: var(--caption); font-weight: 600; }
-.candidates button small { margin-left: auto; font-size: 10px; color: var(--caption); }
+.candidates button span { color: var(--caption); font-weight: 600; }
 .candidates button[aria-pressed="true"] span { color: var(--accent); }
 
 .rankings-heading { display: flex; justify-content: space-between; gap: 10px; }
@@ -118,24 +142,17 @@
 .ranked-team b { font-weight: 700; width: 42px; font-size: 20px; color: var(--accent); }
 .ranked-team button { margin-left: auto; min-width: 142px; background: var(--soft); color: var(--accent); }
 .ranked-team.selected button { background: var(--accent); color: white; }
-.ranked-team ul {
-  margin-top: 12px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 7px;
-}
+.ranked-team ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .ranked-team li {
-  display: grid;
-  align-items: center;
+  flex-direction: column;
+  gap: 3px;
   background: white;
-  border-radius: 6px;
-  padding: 0 9px;
-  min-height: 30px;
-  font-weight: 500;
+  border-radius: 8px;
+  padding: 6px 2px;
   font-size: 11px;
+  text-align: center;
 }
+.ranked-team :is(.art, .emblem) { width: 42px; height: 42px; }
 .optimizer-footer { display: flex; gap: 16px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--caption); }
 .optimizer-footer .primary { width: 300px; }
 
@@ -152,9 +169,8 @@
   .rankings-heading button { margin-right: 0; }
   .candidates button { min-height: 40px; }
 }
-@media (min-width: 926px) and (max-width: 1120px), (max-width: 435px) {
-  .candidates button { flex-wrap: wrap; padding-block: 6px; font-size: 12px; }
-  .candidates button small { width: 100%; margin: 2px 0 0 20px; }
+@media (max-width: 390px) {
+  .candidates { grid-template-columns: 1fr; }
 }
 @media (max-width: 925px) {
   .optimizer-grid {
@@ -170,12 +186,10 @@
 }
 @media (max-width: 705px) {
   .optimizer .locked-team, .optimizer-footer { flex-direction: column; align-items: flex-start; }
-  .locked-team p { font-size: 14px; line-height: 1.5; margin-top: 8px; }
   .pool-actions { flex-wrap: wrap; gap: 8px; }
   .pool-actions strong, .candidates button { font-size: 12px; }
   .candidates { gap: 6px; margin: 16px 0; }
   .candidates button { padding-inline: 6px; }
-  .candidates button span { width: 18px; }
   .rankings-heading { flex-wrap: wrap; }
   .ranked-team { padding: 10px; }
   .ranked-team ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }

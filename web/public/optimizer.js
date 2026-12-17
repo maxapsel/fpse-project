@@ -1,4 +1,4 @@
-import { api, catalog, escape, item, pad, species, teamNames } from "./ui.js";
+import { api, art, catalog, escape, item, itemArt, pad, species } from "./ui.js";
 import { dexNumber, searchSpecies, typeSelect } from "./pokedex.js";
 
 const pageSize = 12;
@@ -18,6 +18,11 @@ export async function findTeams(ui, against) {
   const { recommendations } = await api("recommend", { against, pool: [...ui.pool] });
   ui.results = recommendations;
   ui.selected = 0;
+}
+
+function rosterPreview(roster) {
+  return `<ul class="roster-preview">${roster.map(id =>
+    `<li>${art(id)}${escape(species(id).name)}</li>`).join("")}</ul>`;
 }
 
 function candidateList({ query, type, pool, page }) {
@@ -42,7 +47,8 @@ function candidateList({ query, type, pool, page }) {
     <div class="candidates">
       ${visible.map(({ id, name }) => `
         <button data-opt="candidate" value="${id}" aria-pressed="${pool.has(id)}">
-          <span aria-hidden="true">${pool.has(id) ? "✓" : "○"}</span>${escape(name)}<small>${dexNumber(id)}</small>
+          <span aria-hidden="true">${pool.has(id) ? "✓" : "○"}</span>
+          ${art(id)}<strong>${escape(name)}</strong><small>${dexNumber(id)}</small>
         </button>`).join("")}
     </div>
     <div class="pool-actions">
@@ -85,7 +91,7 @@ function rankings(ui, opponent) {
             ${selected ? "Selected ✓" : "Use this team"}
           </button>
         </h3>
-        <ul>${roster.map(id => `<li>${escape(species(id).name)}</li>`).join("")}</ul>
+        ${rosterPreview(roster)}
       </article>`;
     }).join("") : `<p class="empty-ranking">${ui.pool.size < 6
       ? "Choose at least 6 Pokémon to build a team."
@@ -99,7 +105,7 @@ export function optimizerView(ui, against, opponentName) {
     <section class="locked-team">
       <div>
         <h2 class="eyebrow">${opponentName ? "Opponent · " + escape(opponentName) : "Your team"} · Locked</h2>
-        <p>${teamNames(against, Boolean(opponentName))}</p>
+        ${rosterPreview(against.roster)}
       </div>
       <button class="link" data-action="edit-first">Edit ${opponentName ? "opponent" : "first team"} ↗</button>
     </section>
@@ -125,12 +131,15 @@ function showScore(ui) {
     <button data-action="close" aria-label="Close" autofocus>×</button>
     <p class="eyebrow">Ranked team ${pad(ui.selected + 1)}</p>
     <h2 id="dialog-title">Team score · ${result.score.toFixed(2)}</h2>
-    <p>${teamNames(result)}</p>
+    ${rosterPreview(result.roster)}
     <dl>${result.contributions.map(({ factor, explanation, points }) => `
       <dt>${escape(factor)}<span>${points.toFixed(2)}</span></dt><dd>${escape(explanation)}</dd>
     `).join("")}</dl>
     <h3>Item bag</h3>
-    <p>${result.bag.map(id => escape(item(id).name)).join(" · ")}</p>
+    <ul class="score-bag">${result.bag.map(id => {
+      const entry = item(id);
+      return `<li>${itemArt(entry)}${escape(entry.name)}</li>`;
+    }).join("")}</ul>
   </div>`;
   dialog.returnValue = "";
   dialog.showModal();
