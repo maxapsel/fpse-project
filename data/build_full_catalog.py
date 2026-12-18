@@ -2,7 +2,6 @@
 
 import argparse
 import csv
-import shutil
 from collections import defaultdict
 from pathlib import Path
 
@@ -60,6 +59,33 @@ def write(name, fields, rows):
         writer = csv.DictWriter(file, fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+# The first member leads. These are custom six-member Kanto teams.
+EXTRA_TRAINERS = [
+    ("brock", "Brock", [95, 75, 139, 141, 142, 76], "super-potion potion ether revive burn-heal awakening"),
+    ("misty", "Misty", [121, 54, 62, 73, 134, 130], "super-potion super-potion ether revive paralyze-heal antidote"),
+    ("surge", "Lt. Surge", [26, 101, 82, 125, 25, 135], "super-potion hyper-potion ether revive burn-heal awakening"),
+    ("erika", "Erika", [114, 45, 47, 71, 103, 3], "hyper-potion super-potion ether revive burn-heal ice-heal"),
+    ("koga", "Koga", [110, 49, 42, 89, 24, 73], "hyper-potion super-potion ether revive awakening paralyze-heal"),
+    ("sabrina", "Sabrina", [65, 122, 97, 80, 124, 103], "hyper-potion super-potion ether revive awakening wake-tonic"),
+    ("blaine", "Blaine", [78, 38, 126, 136, 6, 59], "hyper-potion hyper-potion ether revive paralyze-heal antidote"),
+    ("giovanni", "Giovanni", [112, 51, 31, 105, 76, 34], "hyper-potion hyper-potion ether revive burn-heal ice-heal"),
+    ("lorelei", "Lorelei", [87, 91, 80, 124, 134, 131], "max-potion hyper-potion max-ether revive paralyze-heal antidote"),
+    ("bruno", "Bruno", [107, 95, 57, 62, 106, 68], "max-potion hyper-potion max-ether revive burn-heal awakening"),
+    ("agatha", "Agatha", [94, 42, 93, 24, 92, 110], "max-potion hyper-potion max-ether revive awakening wake-tonic"),
+    ("lance", "Lance", [130, 148, 142, 117, 6, 149], "max-potion hyper-potion max-ether revive ice-heal paralyze-heal"),
+]
+
+
+def build_trainers():
+    fields, rows = read(STARTER, "trainers")
+    for key, name, members, bag in EXTRA_TRAINERS:
+        items = bag.split()
+        if len(set(members)) != 6 or len(members) != 6 or len(items) != 6:
+            raise ValueError(f"Invalid trainer preset for {name}")
+        rows.append(dict(zip(fields, [f"kanto-{key}", name, *members, *items], strict=True)))
+    write("trainers", fields, rows)
 
 
 def build(source):
@@ -164,7 +190,7 @@ def build(source):
           (row for number in SPECIES_IDS for row in slots[number]))
     write("items", item_fields,
           starter_items + [dict(zip(item_fields, row, strict=True)) for row in EXTRA_ITEMS])
-    shutil.copyfile(STARTER / "trainers.csv", FULL / "trainers.csv")
+    build_trainers()
 
 
 if __name__ == "__main__":

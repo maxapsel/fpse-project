@@ -20,17 +20,22 @@ Open [Pokélab](http://127.0.0.1:8080). The JavaScript interface in
 [`web/public/`](./web/public) needs no npm install or frontend build. A separate
 Dream executable in [`web/`](./web) connects it to the existing Pokélab library.
 
-- Choose which side goes first. Click a Pokémon to replace it or swap slots.
+- Choose which side goes first. Click a Pokémon to replace it or swap slots,
+  or choose **Browse all 151 Pokémon** to edit several slots at once. Use
+  **Apply team** to keep the changes or **Cancel** to discard them.
   Slot 01 leads the team. Click any item to change it.
+- Search by name, Pokédex number (such as `#025`), type, or move. Filter by
+  either of a Pokémon’s types and sort by name, number, or any of its six stats.
 - Choose a preset trainer or build the opponent by hand. The optimizer can
-  rank teams for whichever side goes second. Select at least six candidates
-  and use **View team score** to see the evaluation and item bag.
+  rank teams for whichever side goes second. **Use only these**, **Add**, and
+  **Remove** apply to every match across all pages. Select at least six
+  candidates and use **View team score** to see the evaluation and item bag.
 - **Save & exit** writes one local save on the server. **Load game** resumes
   it, including turn history and random state. A new save replaces the last
   one. Unsaved turns are lost when you refresh the page.
 
 The web app loads the [full catalog](./data/full/README.md) by default. The interface uses the artwork
-from the supplied Figma design and shows initials for missing portraits.
+from the supplied Figma design and type emblems for Pokémon without portraits.
 To use another catalog, set `POKELAB_DATA` to a directory containing the five
 CSVs in the [starter format](./data/starter/README.md) and restart the server.
 Use separate save directories for incompatible catalogs.
@@ -41,8 +46,8 @@ Use separate save directories for incompatible catalogs.
 | `POKELAB_SAVES` | `web/saves` (stores `latest.json`) |
 | `PORT` | `8080` on the loopback interface |
 
-The optional web integration test uses Node.js 22.7+ and starts a temporary
-server with its own save directory.
+The optional web integration tests use Node.js 22.7+ and start temporary servers
+with separate save directories for the full and starter catalogs.
 
 ```sh
 dune build web/main.exe
@@ -97,7 +102,7 @@ uncovered code is functions that are declared but not written yet (will be highe
 | `demo/dream/` | Dream setup check from the proposal. |
 | `test/` | OUnit2 test suites, one executable per suite. |
 | `data/starter/` | Starter game data as CSV: 8 species, 15 moves, 10 items, 2 trainers. |
-| `data/full/` | Web catalog with 151 species, four moves per species, 14 items, and the existing two trainer presets. |
+| `data/full/` | Web catalog with 151 species, four moves per species, 14 items, and 14 trainer presets. |
 
 ### The search library
 
@@ -146,8 +151,6 @@ test/search_test.ml runs it on a dice game to show it works without Pokémon.
 
 - Hard AI: deeper search with a node budget (`max_nodes` is accepted but
   not used yet).
-- Trainers: `trainers.csv` is not loaded yet, and `Catalog.trainer`,
-  `all_trainers` and `Team.of_trainer` are unimplemented.
 - Other catalog functions: `all_species`, `all_moves` and
   `search_species`.
 - Saving and loading: the JSON functions (`Team.to_json`/`of_json`,

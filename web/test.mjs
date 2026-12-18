@@ -168,12 +168,25 @@ test("the default catalog supports full-pool optimization and battles with new s
   }
   assert.equal(new Set(species.flatMap(s => s.moves.map(m => m.id))).size, 49);
   assert.equal(items.length, 14);
-  assert.deepEqual(trainers.map(t => t.id).sort(), ["kanto-blue", "kanto-red"]);
+  assert.equal(trainers.length, 14);
 
   const player = {
     roster: [151, 1, 29, 32, 83, 122],
     bag: ["hyper-potion", "max-potion", "max-ether", "max-revive", "antidote", "burn-heal"],
   };
+  const picker = labView(createLab("opponent"), "easy");
+  const portraits = new Set();
+  for (const trainer of trainers) {
+    const { sprite, name } = trainerInfo(trainer);
+    assert.ok(picker.includes(sprite), name);
+    const path = sprite.match(/src="(\/art\/trainers\/[^"]+\.png)"/)[1];
+    assert.ok((await readFile(join("web/public", path))).length > 0);
+    portraits.add(path);
+    const match = await api("start", { player, opponent: trainer, difficulty: "easy", opponentName: name });
+    assert.deepEqual(match.battle.opponent.roster, trainer.roster);
+    assert.deepEqual(match.battle.opponent.bag, trainer.bag);
+  }
+  assert.equal(portraits.size, 14);
   const { recommendations } = await api("recommend", { against: player, pool });
   assert.equal(recommendations.length, 3);
   const preview = optimizerView({ ...createOptimizer(), results: recommendations }, player);

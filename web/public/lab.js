@@ -17,7 +17,10 @@ function defaultTeam() {
 }
 
 export function createLab(first) {
-  const order = ["Blue", "Sabrina", "Koga"];
+  const order = [
+    "Blue", "Red", "Brock", "Misty", "Lt. Surge", "Erika", "Koga", "Sabrina",
+    "Blaine", "Giovanni", "Lorelei", "Bruno", "Agatha", "Lance",
+  ];
   const rank = trainer => {
     const index = order.indexOf(trainerInfo(trainer).name);
     return index === -1 ? order.length : index;
