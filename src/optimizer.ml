@@ -48,7 +48,7 @@ let threats moves =
   in
   (attacks, ailments)
 
-let utility ailments bag (item : Catalog.item) =
+let item_utility ailments bag (item : Catalog.item) =
   let value =
     match item.item_effect with
     | Cure ailment -> if List.mem ailment ailments then 1. else 0.
@@ -68,7 +68,7 @@ let choose_bag catalog ailments =
   let rec fill bag =
     if List.length bag = Team.Bag.size then bag
     else
-      let value = utility ailments bag in
+      let value = item_utility ailments bag in
       let better a b = if value a >= value b then a else b in
       let best = List.fold_left better (List.hd items) items in
       fill (best.item_id :: bag)
@@ -174,7 +174,7 @@ let score_bag catalog ailments bag =
   let rec item_score seen = function
     | [] -> 0.
     | id :: rest ->
-        utility ailments seen (item id) +. item_score (id :: seen) rest
+        item_utility ailments seen (item id) +. item_score (id :: seen) rest
   in
   let covered ailment =
     List.exists (fun id -> (item id).item_effect = Catalog.Cure ailment) items
