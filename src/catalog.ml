@@ -321,11 +321,11 @@ let read_species path =
         let stats : Types.stats =
           {
             hp = HP (positive at "hp" hp);
-            attack = Attack (positive at "attack" attack);
-            defense = Defense (positive at "defense" defense);
-            sp_attack = SpAttack (positive at "sp_attack" sp_attack);
-            sp_defense = SpDefense (positive at "sp_defense" sp_defense);
-            speed = Speed (positive at "speed" speed);
+            attack = positive at "attack" attack;
+            defense = positive at "defense" defense;
+            sp_attack = positive at "sp_attack" sp_attack;
+            sp_defense = positive at "sp_defense" sp_defense;
+            speed = positive at "speed" speed;
           }
         in
         (species_id, (name, typing, stats))

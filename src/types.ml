@@ -49,19 +49,14 @@ module Moves = Team_slots.Moves
 
 type hp = HP of int
 type pp = PP of int
-type attack = Attack of int
-type defense = Defense of int
-type sp_attack = SpAttack of int
-type sp_defense = SpDefense of int
-type speed = Speed of int
 
 type stats = {
   hp : hp;
-  attack : attack;
-  defense : defense;
-  sp_attack : sp_attack;
-  sp_defense : sp_defense;
-  speed : speed;
+  attack : int;
+  defense : int;
+  sp_attack : int;
+  sp_defense : int;
+  speed : int;
 }
 
 type 'a weighted_outcome = { outcome : 'a; probability : float }

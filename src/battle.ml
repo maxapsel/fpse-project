@@ -285,12 +285,12 @@ type action_category = Move | Item | Switch
 type order_key = {
   category : action_category;
   priority : Catalog.priority;
-  speed : Types.speed * int;
+  speed : int * int;
 }
 
 let order_key battle side action =
   let pokemon = active (team_for battle side) in
-  let (Types.Speed speed) = (species_of battle pokemon).stats.speed in
+  let speed = (species_of battle pokemon).stats.speed in
   let speed, quarter_units =
     match pokemon.condition with
     | Some (Types.Paralysis | Types.Drowsiness) ->
@@ -306,7 +306,7 @@ let order_key battle side action =
     | Use_move slot -> (Move, (catalog_move battle pokemon slot).priority)
     | Use_item _ -> (Item, Catalog.Priority 0)
   in
-  { category; priority; speed = (Types.Speed speed, quarter_units) }
+  { category; priority; speed = (speed, quarter_units) }
 
 let spend_pp pokemon slot =
   let (Types.PP pp) = (Types.Moves.get pokemon.moves ~slot).remaining_pp in
@@ -316,14 +316,8 @@ let damage (attacker : Catalog.species) (defender : Catalog.species)
     ~damage_class ~power ~element =
   let attack, defense =
     match damage_class with
-    | Catalog.Physical ->
-        let (Types.Attack attack) = attacker.stats.attack in
-        let (Types.Defense defense) = defender.stats.defense in
-        (attack, defense)
-    | Catalog.Special ->
-        let (Types.SpAttack attack) = attacker.stats.sp_attack in
-        let (Types.SpDefense defense) = defender.stats.sp_defense in
-        (attack, defense)
+    | Catalog.Physical -> (attacker.stats.attack, defender.stats.defense)
+    | Catalog.Special -> (attacker.stats.sp_attack, defender.stats.sp_defense)
   in
   let stab, effectiveness =
     match element with

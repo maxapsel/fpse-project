@@ -61,6 +61,8 @@ let utility ailments bag (item : Catalog.item) =
   in
   value /. float_of_int (1 + count (( = ) item.item_id) bag)
 
+(* The opponent's team has a full bag from this catalog, so the catalog has at
+   least one item and [List.hd] is safe. *)
 let choose_bag catalog ailments =
   let items = Catalog.all_items catalog in
   let rec fill bag =
@@ -153,13 +155,12 @@ let score_speed foes allies =
 let score_roles allies =
   let open Catalog in
   let role (ally, moves) =
-    let (Types.Attack attack) = ally.stats.attack
-    and (Types.SpAttack special) = ally.stats.sp_attack in
-    let (Types.Defense defense) = ally.stats.defense
-    and (Types.SpDefense resistance) = ally.stats.sp_defense in
+    let stats = ally.stats in
     if List.exists (fun m -> m.kind = Status_move) moves then `Support
-    else if max defense resistance > max attack special then `Defender
-    else if attack > special then `Physical
+    else if
+      max stats.defense stats.sp_defense > max stats.attack stats.sp_attack
+    then `Defender
+    else if stats.attack > stats.sp_attack then `Physical
     else `Special
   in
   let roles = List.length (List.sort_uniq compare (List.map role allies)) in

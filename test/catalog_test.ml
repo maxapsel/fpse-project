@@ -27,7 +27,7 @@ let test_species _ =
       assert_equal ~printer:Fun.id "Pikachu" pikachu.species_name;
       assert_equal (Mono Electric) pikachu.typing;
       assert_equal (HP 95) pikachu.stats.hp;
-      assert_equal (Speed 95) pikachu.stats.speed;
+      assert_equal ~printer:string_of_int 95 pikachu.stats.speed;
       assert_equal
         [
           MoveID "thunderbolt";

@@ -59,24 +59,19 @@ module Moves = Team_slots.Moves
 
 type hp = HP of int  (** The current HP of a Pokémon. *)
 type pp = PP of int  (** The PP of a move. *)
-type attack = Attack of int  (** The attack stat of a Pokémon. *)
-type defense = Defense of int  (** The defense stat of a Pokémon. *)
-type sp_attack = SpAttack of int  (** The special attack stat of a Pokémon. *)
-
-type sp_defense =
-  | SpDefense of int  (** The special defense stat of a Pokémon. *)
-
-type speed = Speed of int  (** The speed stat of a Pokémon. *)
 
 type stats = {
   hp : hp;
-  attack : attack;
-  defense : defense;
-  sp_attack : sp_attack;
-  sp_defense : sp_defense;
-  speed : speed;
+  attack : int;
+  defense : int;
+  sp_attack : int;
+  sp_defense : int;
+  speed : int;
 }
-(** Battle-ready statistics. *)
+(** Battle-ready statistics. The field names say which stat each number is. Only
+    [hp] keeps its own type, because HP values are passed around on their own
+    (current and maximum HP, healing) where they must not be mixed up with other
+    numbers such as PP. *)
 
 type 'a weighted_outcome = { outcome : 'a; probability : float }
 (** A weighted outcome of a probabilistic event. *)

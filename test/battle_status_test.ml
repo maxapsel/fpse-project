@@ -228,7 +228,7 @@ let test_fractional_speed catalog =
   let player_key = order_key battle Player action in
   let opponent_key = order_key battle Opponent action in
   check "a 25% speed reduction preserves fractional speed in the order key"
-    (player_key.speed = (Speed 78, 3) && opponent_key.speed = (Speed 78, 0));
+    (player_key.speed = (78, 3) && opponent_key.speed = (78, 0));
   check "a fractional speed advantage breaks the switch order tie"
     (match (round battle action action |> certain).events with
     | [

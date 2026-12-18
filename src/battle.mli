@@ -232,7 +232,7 @@ type action_category = Move | Item | Switch
 type order_key = {
   category : action_category;
   priority : Catalog.priority;
-  speed : Types.speed * int;
+  speed : int * int;
       (** Whole effective speed and the number of remaining quarters (0 to 3).
       *)
 }

@@ -81,11 +81,11 @@ let species_json ~has_art catalog s =
   in
   let {
     hp = HP hp;
-    attack = Attack atk;
-    defense = Defense def;
-    sp_attack = SpAttack spa;
-    sp_defense = SpDefense spd;
-    speed = Speed speed;
+    attack = atk;
+    defense = def;
+    sp_attack = spa;
+    sp_defense = spd;
+    speed;
   } =
     s.stats
   in
