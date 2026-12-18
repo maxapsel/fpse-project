@@ -12,6 +12,8 @@ import { item, itemArt, setCatalog, trainerInfo } from "./public/ui.js";
 import { changeStep, createLab, labView } from "./public/lab.js";
 import { typeIcon, conditionIcon } from "./public/emblems.js";
 import { battleView } from "./public/battle.js";
+import { typeHelp, typeMatchup } from "./public/type-guide.js";
+import { setupView } from "./public/setup.js";
 import { chosenTeam, createOptimizer, optimizerClick, optimizerView } from "./public/optimizer.js";
 import { pickSpecies } from "./public/picker.js";
 import { dexNumber, searchSpecies } from "./public/pokedex.js";
@@ -114,6 +116,24 @@ test("the full catalog supports browsing and editing the optimizer pool across p
   const types = new Set(catalog.species.flatMap(s => s.types));
   assert.equal(types.size, 15);
   for (const type of types) assert.match(typeIcon(type), /class="glyph type-icon"/);
+  // Chart columns are attacking moves. Every species must agree with the
+  // product of its individual defending types, including immunities.
+  const chart = catalog.typeChart;
+  assert.deepEqual(new Set(Object.keys(chart)), types);
+  assert.equal(chart.fire.water, 2);
+  assert.equal(chart.water.fire, 0.5);
+  assert.equal(chart.grass.fire, 2);
+  assert.equal(chart.water.grass, 2);
+  for (const s of catalog.species) {
+    for (const attack of types) {
+      const factor = s.types.reduce((n, type) => n * chart[type][attack], 1);
+      assert.equal(factor, s.multipliers[attack], attack + " vs " + s.name);
+    }
+  }
+  assert.match(typeMatchup("water", "fire"), /2× Super effective/);
+  assert.match(typeMatchup("fire", "water"), /0\.5× Not very effective/);
+  assert.match(typeMatchup("ground", "flying"), /0× No effect/);
+  assert.match(typeMatchup("ice", "normal"), /1× Neutral/);
   assert.match(labView(createLab("player"), "easy"), /glyph type-icon/);
   const ids = query => searchSpecies({ query }).map(s => s.id);
   for (const s of catalog.species) assert.deepEqual(ids(dexNumber(s.id)), [s.id]);
@@ -261,6 +281,23 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
     player: { ...manual, roster: [6, 9, 25, 54, 94, 143] },
     opponent: { ...manual, roster: [9, 6, 25, 54, 94, 143] }, difficulty: "easy",
   });
+  assert.equal(Object.keys(catalog.typeChart).length, 15, "the starter guide includes every type");
+  const setup = setupView({ first: "player", difficulty: "hard" }, null);
+  for (const difficulty of catalog.difficulties) {
+    const help = typeHelp[difficulty];
+    assert.ok(setup.includes(help.description));
+    assert.equal(help.guide, difficulty !== "hard");
+    const fight = battleView({ ...duel, difficulty }, "Opponent", {});
+    assert.match(fight, /Flamethrower/);
+    assert.match(fight, /90 power · 100% accuracy/);
+    if (difficulty === "easy") assert.match(fight, /0\.5× Not very effective/);
+    else assert.doesNotMatch(fight, /class="type-effect"/);
+  }
+  const switched = structuredClone(duel);
+  switched.battle.opponent.active = 5; // Gengar is immune to Normal attacks.
+  assert.equal(battleView(switched, "Opponent", {}).match(/0× No effect/g).length, 2);
+  switched.battle.player.active = 3; // Thunder Wave is a status move.
+  assert.equal(battleView(switched, "Opponent", {}).match(/class="type-effect"/g).length, 3);
   const turn = await api("action", { game: duel, action: { type: "move", slot: 2 } });
   const arena = battleView(turn, "Opponent", {});
   assert.match(arena, /Charizard used Flamethrower/);

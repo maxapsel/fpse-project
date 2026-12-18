@@ -1,5 +1,6 @@
 import { catalog, titleCase } from "./ui.js";
 import { saveCard } from "./saves.js";
+import { typeHelp } from "./type-guide.js";
 
 const difficulties = {
   easy: "Random legal moves",
@@ -34,7 +35,12 @@ export function setupView({ difficulty, first }, save, justSaved = false) {
           return `<label class="choice difficulty">
             <input type="radio" name="difficulty" value="${id}"
               ${difficulty === id ? "checked" : ""} ${available ? "" : "disabled"}>
-            <span>${titleCase(id)}<small>${description}${available ? "" : " · Unavailable"}</small></span>
+            <span>
+              <span class="difficulty-heading">${titleCase(id)}
+                <span>${typeHelp[id].description}</span>
+              </span>
+              <small>${description}${available ? "" : " · Unavailable"}</small>
+            </span>
           </label>`;
         }).join("")}
       </fieldset>

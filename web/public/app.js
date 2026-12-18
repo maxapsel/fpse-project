@@ -8,10 +8,12 @@ import {
 import { openPicker } from "./picker.js";
 import { optimizerClick, optimizerInput } from "./optimizer.js";
 import { battleView, battleClick } from "./battle.js";
+import { openTypeGuide, typeHelp } from "./type-guide.js";
 
 const main = document.querySelector("main");
 const dialog = document.querySelector("dialog");
 const message = document.querySelector("#message");
+const guideButton = document.querySelector("[data-action=type-guide]");
 const settings = { first: "player" };
 let screen = "setup";
 let lab, game, saved;
@@ -25,7 +27,14 @@ function notify(error) {
   message.hidden = false;
 }
 
+function updateGuide() {
+  // A resumed battle can have a different difficulty from the next game.
+  const difficulty = screen === "battle" ? game.difficulty : settings.difficulty;
+  guideButton.hidden = !typeHelp[difficulty].guide;
+}
+
 function render(justSaved = false) {
+  updateGuide();
   const active = document.activeElement;
   const focused = main.contains(active) && active.matches(":focus-visible")
     ? [...main.querySelectorAll("button")].indexOf(active) : -1;
@@ -114,6 +123,9 @@ async function click(button) {
   }
   switch (action) {
     case "dismiss": return;
+    case "type-guide":
+      if (!guideButton.hidden) openTypeGuide(dialog);
+      return;
     case "setup":
       if (game && !game.actions.length) game = null;
       await checkSave();
@@ -186,13 +198,18 @@ document.addEventListener("click", async event => {
 });
 
 dialog.addEventListener("close", () => {
+  // A queued close event can arrive after the next guide or picker opens.
+  if (dialog.open) return;
   if (dialog.returnValue === "picked") render();
   dialog.replaceChildren();
   dialog.returnValue = "";
 });
 
 main.addEventListener("change", ({ target }) => {
-  if (target.name === "difficulty") settings.difficulty = target.value;
+  if (target.name === "difficulty") {
+    settings.difficulty = target.value;
+    updateGuide();
+  }
   if (target.name === "first") {
     settings.first = target.value;
     lab = createLab(settings.first);

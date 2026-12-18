@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/lab.css">
     <link rel="stylesheet" href="/optimizer.css">
     <link rel="stylesheet" href="/battle.css">
+    <link rel="stylesheet" href="/type-guide.css">
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -24,7 +25,12 @@
           <button data-action="battle">03  Battle</button>
         </nav>
         <span class="generation">Gen 01</span>
-        <span class="trainer-badge">Trainer</span>
+        <button class="type-guide-button" data-action="type-guide" aria-haspopup="dialog" hidden>
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/>
+          </svg>
+          Type guide
+        </button>
       </div>
     </header>
     <main tabindex="-1">

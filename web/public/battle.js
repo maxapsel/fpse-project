@@ -1,4 +1,5 @@
 import { conditionIcon, typeIcon } from "./emblems.js";
+import { effectLabel, typeHelp } from "./type-guide.js";
 import { art, escape, item, itemArt, pad, species, titleCase, trainerInfo } from './ui.js';
 
 const conditions = {
@@ -47,7 +48,7 @@ function fighter(team, side, label) {
     <div class="platform"><img alt="" src="/art/battle-platform${side === 'ally' ? '' : '1'}.svg"></div>
     <div class="fighter${current.hp ? '' : ' fainted'}">${art(current.id)}</div>
     <div class="hp-panel">
-      <div><strong>${escape(current.name)}</strong><small>Lv. 50</small></div>
+      <div><strong>${escape(current.name)}</strong><small>${current.types.map(titleCase).join(' / ')} · Lv. 50</small></div>
       <div class="hp-track"><span class="${color}" style="width: ${percent}%"></span></div>
       <div>${current.hp} / ${current.maxHp} HP
         ${status === 'healthy' ? '' : badge(statusName(status), status.replace(/\d$/, ''), conditionIcon(status))}
@@ -98,7 +99,7 @@ function historyRows(history, teams, opponent) {
         const move = member(ref).moves.find(m => m.id === value);
         const side = ref[0] === 'player' ? 'opponent' : 'player';
         const defender = member([side, active[side]]);
-        const multiplier = move?.power ? species(defender.id).multipliers[move.element] : 1;
+        const multiplier = move?.power ? defender.multipliers[move.element] : 1;
         const miss = event === 'miss';
         add(`${name(ref)} used ${move?.name ?? 'Struggle'}.`, miss ? 'It missed.' : multiplier === 0 ? 'It had no effect.' : '');
         hit = !miss && multiplier && (move?.power || value === null) ? { defender, multiplier } : null;
@@ -175,9 +176,9 @@ function battleLog(history, teams, opponent, outcome, replacing) {
 // Slots in the OCaml JSON format are one-based, including move and bag slots.
 function teamView(team) {
   const members = team.roster.map((id, index) => {
-    const { name, moves, stats } = species(id);
+    const { name, moves, stats, types, multipliers } = species(id);
     const [hp, status, pp] = team.members[index];
-    return { id, name, moves, hp, maxHp: stats.hp, status, pp, slot: index + 1 };
+    return { id, name, moves, types, multipliers, hp, maxHp: stats.hp, status, pp, slot: index + 1 };
   });
   return { ...team, members };
 }
@@ -186,7 +187,7 @@ function command(action) {
   return action ? `data-command="${escape(JSON.stringify(action))}"` : 'disabled';
 }
 
-function moveCards(pokemon, actions) {
+function moveCards(pokemon, actions, multipliers) {
   const struggle = actions.find(a => a.type === 'struggle');
   if (struggle) return `
     <button ${command(struggle)}>Struggle
@@ -198,9 +199,15 @@ function moveCards(pokemon, actions) {
     const kind = move.element;
     const power = move.power ? `${move.power} power` : 'Status · ' + (move.description || titleCase(move.element));
     const accuracy = move.accuracy == null ? 'Always hits' : `${Math.round(move.accuracy * 100)}% accuracy`;
+    const info = `${escape(power)} · ${accuracy}`;
+    const effect = move.power && multipliers ? effectLabel(multipliers[kind]) : '';
     return `<button class="move" ${command(action)} title="${escape(move.description)}">
       <span>${escape(move.name)}${badge(kind, kind, typeIcon(move.element))}</span>
-      <span class="detail">${escape(power)} · ${accuracy}<small>${pokemon.pp[index]} / ${move.maxPp} PP</small></span>
+      ${effect ? `<span class="detail">${info}</span>` : ''}
+      <span class="detail">
+        ${effect || info}
+        <small>${pokemon.pp[index]} / ${move.maxPp} PP</small>
+      </span>
     </button>`;
   }).join('');
 }
@@ -259,7 +266,7 @@ function bagCards(team, actions, selected) {
   }).join('');
 }
 
-function controls(team, actions, ui, outcome, replacing) {
+function controls({ player: team, opponent }, { actions, difficulty }, ui, outcome, replacing) {
   const tab = replacing ? 'switch' : ui.tab || 'fight';
   const active = team.members[team.active - 1];
   const tabs = { fight: 'Fight', bag: `Bag · ${team.bag.length - team.used.length}`, switch: 'Switch' };
@@ -275,7 +282,8 @@ function controls(team, actions, ui, outcome, replacing) {
     </div>
   </div>`;
 
-  const choices = tab === 'fight' ? moveCards(active, actions)
+  const multipliers = typeHelp[difficulty].moveLabels ? opponent.members[opponent.active - 1].multipliers : null;
+  const choices = tab === 'fight' ? moveCards(active, actions, multipliers)
     : tab === 'bag' ? bagCards(team, actions, ui.item)
     : switchCards(team, actions, false);
 
@@ -345,7 +353,7 @@ export function battleView(game, opponentName, ui) {
     <div class="battle-head">
       <h1><small>${battleLabel(opponentName).toUpperCase()}</small>You vs. ${escape(opponentName)}</h1>
       <span class="turn-count">TURN ${pad(round)}</span>
-      <span>${escape(titleCase(game.difficulty))}</span>
+      <span title="${typeHelp[game.difficulty].description}">${escape(titleCase(game.difficulty))}</span>
       ${outcome ? '<button data-action="setup">Exit ↗</button>' : '<button data-action="save">Save &amp; exit &nbsp;↗</button>'}
     </div>
     <section aria-label="Battle arena">
@@ -354,7 +362,7 @@ export function battleView(game, opponentName, ui) {
         ${fighter(teams.opponent, 'foe', opponentLabel)}
         <b class="versus">VS</b>
       </div>
-      ${controls(teams.player, game.actions, ui, outcome, replacing)}
+      ${controls(teams, game, ui, outcome, replacing)}
       <h2 class="team-heading" id="team-heading">Your team</h2>
       <div class="quick-switch" role="group" aria-labelledby="team-heading">
         ${switchCards(teams.player, ui.item ? [] : game.actions, true)}

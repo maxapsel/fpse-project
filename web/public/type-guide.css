@@ -1,0 +1,32 @@
+.type-effect {
+  display: inline-block; font-size: 12px; line-height: 1.4;
+  font-weight: 600; color: #626678;
+}
+.type-effect:is([data-factor="2"], [data-factor="4"]) { color: #14744e; }
+.type-effect:is([data-factor="0.5"], [data-factor="0.25"]) { color: #97511f; }
+.type-effect[data-factor="0"] { color: #ac3543; }
+
+dialog:has(.type-guide) { width: min(500px, 94%); }
+.type-guide h2 { font-size: 23px; }
+.matchup-controls {
+  display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  gap: 10px; align-items: end; font-size: 12px; color: #606477; font-weight: 600;
+}
+.matchup-controls > span { font-size: 20px; line-height: 44px; color: var(--accent); }
+.matchup-controls select {
+  display: block; width: 100%; margin-top: 7px; height: 44px;
+  padding: 0 8px; font: inherit; font-size: 14px; color: var(--ink);
+  background: white; border: 1px solid #d6d6e3; border-radius: 10px; cursor: pointer;
+}
+.matchup-result {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; background: var(--neutral); margin-top: 18px; padding: 14px; border-radius: 12px;
+}
+.matchup-result strong, .matchup-result strong span { display: inline-flex; gap: 6px; align-items: center; }
+.matchup-result strong span { color: var(--type-ink); font-size: 15px; }
+.matchup-result .type-effect { font-size: 14px; }
+@media (max-width: 490px) {
+  .matchup-result { flex-direction: column; }
+  .matchup-controls { gap: 6px; }
+  .matchup-controls select { padding: 0 4px; font-size: 13px; }
+}

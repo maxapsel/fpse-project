@@ -62,6 +62,33 @@ let move_json catalog (MoveID id as move_id) =
         `String (String.concat " · " (List.map describe_effect m.effects)) );
     ]
 
+let elements =
+  [
+    Normal;
+    Fire;
+    Water;
+    Electric;
+    Grass;
+    Ice;
+    Fighting;
+    Poison;
+    Ground;
+    Flying;
+    Psychic;
+    Bug;
+    Rock;
+    Ghost;
+    Dragon;
+  ]
+
+(* The guide and the battle cards both use the engine's type chart. *)
+let multipliers defending =
+  let multiplier attacking =
+    let (TypeMultiplier n) = effectiveness ~attacking ~defending in
+    (element attacking, `Float n)
+  in
+  `Assoc (List.map multiplier elements)
+
 let species_json ~has_art catalog s =
   let (SpeciesID id) = s.species_id in
   let portrait =
@@ -75,10 +102,6 @@ let species_json ~has_art catalog s =
     else `Null
   in
   let types = match s.typing with Mono a -> [ a ] | Dual (a, b) -> [ a; b ] in
-  let multiplier attacking =
-    let (TypeMultiplier n) = effectiveness ~attacking ~defending:s.typing in
-    (element attacking, `Float n)
-  in
   let {
     hp = HP hp;
     attack = atk;
@@ -95,26 +118,7 @@ let species_json ~has_art catalog s =
       ("name", `String s.species_name);
       ("portrait", portrait);
       ("types", list (fun t -> `String (element t)) types);
-      ( "multipliers",
-        `Assoc
-          (List.map multiplier
-             [
-               Normal;
-               Fire;
-               Water;
-               Electric;
-               Grass;
-               Ice;
-               Fighting;
-               Poison;
-               Ground;
-               Flying;
-               Psychic;
-               Bug;
-               Rock;
-               Ghost;
-               Dragon;
-             ]) );
+      ("multipliers", multipliers s.typing);
       ( "stats",
         `Assoc
           [
@@ -194,9 +198,11 @@ let trainer_json catalog trainer =
     :: Yojson.Safe.Util.to_assoc (Team.to_json team))
 
 let to_json ~has_art ~has_item_art catalog : Yojson.Safe.t =
+  let defenses t = (element t, multipliers (Mono t)) in
   `Assoc
     [
       ("difficulties", list (fun (name, _) -> `String name) difficulties);
+      ("typeChart", `Assoc (List.map defenses elements));
       ("species", list (species_json ~has_art catalog) (all_species catalog));
       ( "items",
         list
