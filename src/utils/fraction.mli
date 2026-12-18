@@ -2,7 +2,11 @@
 
     A value is always kept in lowest terms with a positive denominator, so two
     equal fractions have the same representation and can be compared with
-    [equal] or [compare]. *)
+    [equal] or [compare].
+
+    Limit: the operations multiply numerators and denominators together, so they
+    are exact only while those stay below [2{^30}] (about a billion). Larger
+    values can overflow. The game only uses small fractions such as [1/2]. *)
 
 type t
 
@@ -30,8 +34,9 @@ val times : t -> t -> t
 
 val scale : int -> t -> int
 (** [scale n fraction] is [n * fraction] rounded down, for a non-negative [n].
-    It does not overflow when [n * num] would, as long as the result itself fits
-    in an [int] (always true for a fraction of at most one). *)
+    [n] itself can be any size, even where [n * num] would overflow (for example
+    [max_int]), as long as the fraction is within the limit above and the result
+    fits in an [int]. *)
 
 val compare : t -> t -> int
 val equal : t -> t -> bool
