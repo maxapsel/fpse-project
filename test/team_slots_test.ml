@@ -155,10 +155,12 @@ let test_optimizer_roster _ =
   assert_equal
     (Error (Optimizer.Too_few_distinct_candidates { available = 5 }))
     (recommend [ 3; 6; 9; 25; 54; 54 ]);
+  (* The best answer to the opponent's Blastoise leads; the rest keep
+     Pokédex order. *)
   match recommend [ 54; 25; 9; 6; 3; 59 ] with
   | Ok [ { team; _ } ] ->
       let selected = Team.selection team in
-      assert_equal [ 3; 6; 9; 25; 54; 59 ]
+      assert_equal [ 9; 3; 6; 25; 54; 59 ]
         (List.map
            (fun (SpeciesID n) -> n)
            (Team.Roster.to_list selected.roster));

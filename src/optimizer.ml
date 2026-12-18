@@ -208,12 +208,57 @@ let prepare catalog ~against candidates =
     let sum total { points = Score n; _ } = total +. n in
     { total = Score (List.fold_left sum 0. contributions); contributions }
   in
-  (assess, bag)
+  (assess, bag, matchups)
 
 let assess catalog ~candidate ~against =
   let roster = members candidate in
-  let assess, _ = prepare catalog ~against roster in
+  let assess, _, _ = prepare catalog ~against roster in
   assess roster (Team.selection candidate).bag
+
+let take n xs = List.of_seq (Seq.take n (List.to_seq xs))
+let recommendation_count = 3
+
+(* Each recommended team after the first must differ from every team above it
+   by at least [min_changes] members, so the alternatives are real choices and
+   not the best team with one swap. [ranked] is best first. When the pool is
+   too small for that, the best remaining teams fill the list. *)
+let min_changes = 2
+
+let distinct_teams ranked =
+  let differs a b =
+    Team.Roster.size - count (fun id -> List.mem id b) a >= min_changes
+  in
+  let picked =
+    List.fold_left
+      (fun picked roster ->
+        if
+          List.length picked < recommendation_count
+          && List.for_all (differs roster) picked
+        then picked @ [ roster ]
+        else picked)
+      [] ranked
+  in
+  let rest = List.filter (fun roster -> not (List.mem roster picked)) ranked in
+  take recommendation_count (picked @ rest)
+
+(* Slot 01 starts the battle, so the member with the best matchup against the
+   opponent's lead (the share of its HP it can remove plus the share of its own
+   HP it keeps) goes first. Ties go to the lower Pokédex number, and the rest
+   stay in Pokédex order. [matchups] has a row per opponent, lead first. *)
+let with_lead matchups roster =
+  match (matchups, roster) with
+  | [], _ | _, [] -> roster
+  | lead_row :: _, first :: _ ->
+      let value id =
+        let offense, defense = List.assoc id lead_row in
+        offense +. defense
+      in
+      let lead =
+        List.fold_left
+          (fun best id -> if value id > value best then id else best)
+          first roster
+      in
+      lead :: List.filter (fun id -> id <> lead) roster
 
 let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
     =
@@ -235,7 +280,7 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
         if available < Team.Roster.size then
           Error (Too_few_distinct_candidates { available })
         else
-          let assess, bag = prepare catalog ~against ids in
+          let assess, bag, matchups = prepare catalog ~against ids in
           let expand roster =
             List.filter_map
               (fun id ->
@@ -243,19 +288,24 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
                 else Some (List.sort compare (id :: roster)))
               ids
           in
-          let take n xs = List.of_seq (Seq.take n (List.to_seq xs)) in
+          (* Each step keeps the [width] best partial teams. The last step
+             keeps every full team, so the alternatives can be chosen from all
+             of them. *)
           let rec search n beam =
-            if n = Team.Roster.size then take 3 beam
-            else
+            let ranked =
               List.concat_map expand beam
               |> List.sort_uniq compare
               |> List.map (fun roster -> (roster, (assess roster bag).total))
               |> List.stable_sort (fun (_, a) (_, b) -> compare b a)
-              |> take width |> List.map fst
-              |> search (n + 1)
+              |> List.map fst
+            in
+            if n + 1 = Team.Roster.size then distinct_teams ranked
+            else search (n + 1) (take width ranked)
           in
           let result ids =
-            let roster = Option.get (Team.Roster.of_list ids) in
+            let roster =
+              Option.get (Team.Roster.of_list (with_lead matchups ids))
+            in
             let team = Result.get_ok (Team.create catalog { roster; bag }) in
             { team; assessment = assess ids bag }
           in
