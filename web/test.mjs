@@ -247,6 +247,25 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   assert.match(arena, /Charizard used Flamethrower/);
   assert.match(arena, /Not very effective/);
 
+  const lastHit = structuredClone(duel);
+  lastHit.battle.opponent.members.forEach((member, i) => { member[0] = i === 0 ? 1 : 0; });
+  lastHit.battle.player.members[5][0] = 0;
+  const won = await api("action", { game: lastHit, action: { type: "move", slot: 2 } });
+  assert.equal(won.battle.phase, "player-won");
+  const victory = battleView(won, "Blue", {});
+  assert.match(victory, /Victory!/);
+  assert.match(victory, /You defeated Blue/);
+  assert.match(victory, /5 \/ 6 remaining/);
+  assert.match(victory, /Charizard used Flamethrower/);
+  assert.match(victory, /data-action="rematch"/);
+  assert.match(victory, /data-action="setup"/);
+  assert.doesNotMatch(victory, /data-command/);
+  const rematch = await api("start", {
+    player: won.battle.player, opponent: won.battle.opponent, difficulty: won.difficulty,
+  });
+  assert.deepEqual(rematch.battle.player.members, duel.battle.player.members);
+  assert.deepEqual(rematch.battle.opponent.members, duel.battle.opponent.members);
+
   const initial = await api("start", {
     player: manual, opponent: blue, difficulty: "easy", opponentName: "Blue",
   });
@@ -299,7 +318,11 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   await api("save", { game: fainted });
   const resumed = await api("load");
   assert.deepEqual(resumed, fainted);
-  assert.match(battleView(resumed, "Blue", {}), /Choose a replacement/);
+  const replacementView = battleView(resumed, "Blue", {});
+  assert.match(replacementView, /Choose a replacement/);
+  assert.match(replacementView, /Your team<\/h2>\s*<div class="quick-switch"/);
+  const cards = Array.from(replacementView.matchAll(/class="switch-art"><img[^>]+pokemon\/(\d+)\.png/g));
+  assert.deepEqual(cards.map(match => Number(match[1])), resumed.battle.player.roster);
   const replacement = resumed.actions.find(a => a.type === "replace");
   const replaced = await api("action", { game: resumed, action: replacement });
   assert.equal(replaced.battle.player.active, replacement.slot);

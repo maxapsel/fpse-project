@@ -225,8 +225,10 @@ function switchCards(team, actions, quick) {
       <span class="portrait">${art(id)}</span>
       <span>${escape(name)}<small>${ready ? 'Ready' : summary.replace(' HP', '')}</small></span>
     </button>`;
-    return `<button ${command(action)}>${escape(name)}
+    return `<button class="switch-card" ${command(action)}>
+      <span>${escape(name)}</span>
       <span class="detail">${current ? 'Active · ' : ''}${summary}</span>
+      <span class="switch-art">${art(id)}</span>
     </button>`;
   }).join('');
 }
@@ -288,9 +290,47 @@ function controls(team, actions, ui, outcome, replacing) {
   <div class="battle-choices${tab === 'fight' ? '' : ' compact'}">${choices}</div>`;
 }
 
+function victoryView(game, teams, opponent) {
+  const { members, active } = teams.player;
+  const remaining = members.filter(member => member.hp > 0).length;
+  const winner = members[active - 1];
+  return `<section class="victory" aria-labelledby="victory-title">
+    <div class="victory-copy">
+      <p>Indigo Plateau · Single battle</p>
+      <h1 id="victory-title">Victory!</h1>
+      <h2>You defeated ${escape(opponent)}</h2>
+      <ul>
+        <li>Turn ${pad(game.battle.round)}</li>
+        <li>${escape(titleCase(game.difficulty))}</li>
+        <li>${remaining} / ${members.length} remaining</li>
+      </ul>
+      <div>
+        <button data-action="rematch" class="rematch">Rematch →</button>
+        <button data-action="setup">New adventure</button>
+      </div>
+    </div>
+    <div class="victory-art" aria-hidden="true">
+      <span>✦</span><span>✦</span><span>✦</span>
+      ${art(winner.id)}
+    </div>
+  </section>
+  <section class="winning-team">
+    <h2>Your winning team</h2>
+    <ul>${members.map(member => `
+      <li class="${member.hp ? '' : 'knocked-out'}">
+        ${art(member.id)}
+        <strong>${escape(member.name)}</strong>
+        <small>${member.hp ? member.hp + ' / ' + member.maxHp + ' HP' : 'Fainted'}</small>
+      </li>`).join('')}
+    </ul>
+  </section>
+  <aside class="battle-side">${battleLog(game.history, teams, opponent, true, false)}</aside>`;
+}
+
 export function battleView(game, opponentName, ui) {
   const { phase, round, player, opponent } = game.battle;
   const teams = { player: teamView(player), opponent: teamView(opponent) };
+  if (phase === "player-won") return victoryView(game, teams, opponentName);
   const outcome = outcomes[phase];
   const replacing = phase.startsWith('replace-');
   const opponentLabel = opponentName.endsWith(' team') ? opponentName : opponentName + '’s team';
@@ -308,7 +348,8 @@ export function battleView(game, opponentName, ui) {
         <b class="versus">VS</b>
       </div>
       ${controls(teams.player, game.actions, ui, outcome, replacing)}
-      <div class="quick-switch" role="group" aria-label="Quick switch">
+      <h2 class="team-heading" id="team-heading">Your team</h2>
+      <div class="quick-switch" role="group" aria-labelledby="team-heading">
         ${switchCards(teams.player, ui.item ? [] : game.actions, true)}
       </div>
     </section>

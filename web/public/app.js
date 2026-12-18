@@ -157,6 +157,7 @@ async function click(button) {
       game = await api("action", { game, action: command });
       unsaved = game.actions.length > 0;
       battleUI = {};
+      if (game.battle.phase === "player-won") return show("battle");
     }
     render();
   }
