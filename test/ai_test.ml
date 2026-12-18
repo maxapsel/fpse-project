@@ -25,7 +25,8 @@ let choose ?(rng = rng) difficulty battle =
 (* The battle after the active Pokémon on [side] faints, waiting for a
    replacement. *)
 let needs_replacement side =
-  (Battle.finish_round (set_hp 0 (battle 25 9) side) []).resulting_battle
+  (Battle.For_testing.finish_round (set_hp 0 (battle 25 9) side) [])
+    .resulting_battle
 
 let finished ~player_defeated ~opponent_defeated =
   let battle = battle 25 9 in
@@ -33,13 +34,13 @@ let finished ~player_defeated ~opponent_defeated =
   let battle =
     if opponent_defeated then faint_all battle Opponent else battle
   in
-  (Battle.finish_round battle []).resulting_battle
+  (Battle.For_testing.finish_round battle []).resulting_battle
 
 (* The active Pokémon on [side] with no PP left in any move. *)
 let drain_pp battle side =
-  Battle.update_active battle side (fun pokemon ->
+  Battle.For_testing.update_active battle side (fun pokemon ->
       List.fold_left
-        (fun pokemon slot -> Battle.with_pp pokemon slot (PP 0))
+        (fun pokemon slot -> Battle.For_testing.with_pp pokemon slot (PP 0))
         pokemon Moves.all)
 
 (* Only the active Pokémon on [side] is left; the rest have fainted. *)
@@ -53,7 +54,7 @@ let last_pokemon battle side =
     Team.Roster.init (fun slot ->
         faint slot (Team.Roster.get team.members ~slot))
   in
-  Battle.with_team battle side { team with members }
+  Battle.For_testing.with_team battle side { team with members }
 
 (* Every item on [side] has been used. *)
 let empty_bag battle side =
@@ -61,7 +62,8 @@ let empty_bag battle side =
   let used : Battle.bag_entry -> Battle.bag_entry = function
     | Available id | Used id -> Used id
   in
-  Battle.with_team battle side { team with bag = Team.Bag.map used team.bag }
+  Battle.For_testing.with_team battle side
+    { team with bag = Team.Bag.map used team.bag }
 
 let legal_choice battle choice =
   match choice with

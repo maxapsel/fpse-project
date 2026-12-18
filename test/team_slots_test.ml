@@ -28,6 +28,23 @@ let check_slots ~size (module S : Team_slots.S) _ =
       assert_equal numbers (S.to_list original))
     S.all
 
+let test_empty_size _ =
+  let make size () =
+    let module Empty =
+      Team_slots.Make
+        (struct
+          let size = size
+        end)
+        ()
+    in
+    ignore Empty.first
+  in
+  List.iter
+    (fun size ->
+      assert_raises (Invalid_argument "Team_slots.Make: size must be positive")
+        (make size))
+    [ 0; -1 ]
+
 let test_trainer_json _ =
   let red = Result.get_ok (Team.of_trainer catalog (TrainerID "kanto-red")) in
   let json : Yojson.Safe.t =
@@ -72,7 +89,8 @@ let test_bag_branches _ =
     List.map
       (fun slot ->
         let after, _ =
-          Battle.use_item before Player slot (Pokemon_target Team.Roster.first)
+          Battle.For_testing.use_item before Player slot
+            (Pokemon_target Team.Roster.first)
         in
         (slot, after))
       Team.Bag.all
@@ -99,9 +117,11 @@ let test_saved_slots _ =
   let before =
     Battle.create catalog ~player:(team ~bag 25) ~opponent:(team 9)
   in
-  let switched, switches = Battle.switch before Player (team_slot 2) in
+  let switched, switches =
+    Battle.For_testing.switch before Player (team_slot 2)
+  in
   let after, items =
-    Battle.use_item (set_hp 1 switched Player) Player (bag_slot 6)
+    Battle.For_testing.use_item (set_hp 1 switched Player) Player (bag_slot 6)
       (Pokemon_target (team_slot 2))
   in
   let json = Battle.to_json after in
@@ -179,6 +199,7 @@ let () =
            >:: check_slots ~size:6 (module Team.Roster);
            "bag bounds and updates" >:: check_slots ~size:6 (module Team.Bag);
            "move bounds and updates" >:: check_slots ~size:4 (module Moves);
+           "sizes below 1 are rejected" >:: test_empty_size;
            "trainer CSV and team JSON order" >:: test_trainer_json;
            "trainer error columns" >:: test_bad_trainer_columns;
            "independent item branches" >:: test_bag_branches;

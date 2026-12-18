@@ -1,6 +1,7 @@
 open Pokelab
 open Types
 open Battle
+open Battle.For_testing
 open OUnit2
 open Fixtures
 

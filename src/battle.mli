@@ -199,81 +199,84 @@ val event_to_json : event -> Yojson.Safe.t
 val event_of_json : t -> Yojson.Safe.t -> event option
 (** Decode a saved event, checking its references against the battle. *)
 
-(** {1 Exposed for testing}
-
-    The battle engine's individual steps, exposed only so the tests can check
+(** The battle engine's individual steps, exposed only so the tests can check
     each rule on its own (a single move effect, item, switch or end-of-round
     step). Game code goes through [legal_actions], [round_outcomes] and
-    [replace] above. *)
+    [replace] above; tests reach these as [Battle.For_testing.use_item] and so
+    on, so any other use stands out. *)
+module For_testing : sig
+  val with_team : t -> Types.side -> team_view -> t
+  (** Return a new battle state with the team for the given side replaced by the
+      provided team view. *)
 
-val with_team : t -> Types.side -> team_view -> t
-(** Return a new battle state with the team for the given side replaced by the
-    provided team view. *)
+  val with_member : team_view -> Team.Roster.slot -> combatant -> team_view
+  (** Replace the Pokémon in the given team slot. *)
 
-val with_member : team_view -> Team.Roster.slot -> combatant -> team_view
-(** Replace the Pokémon in the given team slot. *)
+  val update_active : t -> Types.side -> (combatant -> combatant) -> t
+  (** Return a new battle state with the active Pokémon for the given side
+      updated by the provided function. *)
 
-val update_active : t -> Types.side -> (combatant -> combatant) -> t
-(** Return a new battle state with the active Pokémon for the given side updated
-    by the provided function. *)
+  val bench : team_view -> Team.Roster.slot list
+  (** Return the list of bench slots for the given team view, in stable order.
+  *)
 
-val bench : team_view -> Team.Roster.slot list
-(** Return the list of bench slots for the given team view, in stable order. *)
+  val with_pp : combatant -> Types.Moves.slot -> Types.pp -> combatant
+  (** Set the remaining PP in the given move slot. *)
 
-val with_pp : combatant -> Types.Moves.slot -> Types.pp -> combatant
-(** Set the remaining PP in the given move slot. *)
+  val switch : t -> Types.side -> Team.Roster.slot -> t * event list
+  (** Perform a switch action for the given side, replacing the active Pokémon
+      with the one in the specified slot. *)
 
-val switch : t -> Types.side -> Team.Roster.slot -> t * event list
-(** Perform a switch action for the given side, replacing the active Pokémon
-    with the one in the specified slot. *)
+  type action_category = Move | Item | Switch
 
-type action_category = Move | Item | Switch
+  type order_key = {
+    category : action_category;
+    priority : Catalog.priority;
+    speed : int * int;
+        (** Whole effective speed and the number of remaining quarters (0 to 3).
+        *)
+  }
 
-type order_key = {
-  category : action_category;
-  priority : Catalog.priority;
-  speed : int * int;
-      (** Whole effective speed and the number of remaining quarters (0 to 3).
-      *)
-}
+  val order_key : t -> Types.side -> action -> order_key
+  (** Return the key used to order actions by category, move priority, and exact
+      effective speed. *)
 
-val order_key : t -> Types.side -> action -> order_key
-(** Return the key used to order actions by category, move priority, and exact
-    effective speed. *)
+  val inflicted_conditions :
+    Types.ailment -> condition Types.weighted_outcome list
+  (** Return the possible conditions for an ailment, including sleep durations.
+  *)
 
-val inflicted_conditions :
-  Types.ailment -> condition Types.weighted_outcome list
-(** Return the possible conditions for an ailment, including sleep durations. *)
+  val apply_move_effect :
+    t ->
+    Types.side ->
+    Catalog.move_effect ->
+    (t * event list) Types.weighted_outcome list
+  (** Resolve one move effect after a hit. *)
 
-val apply_move_effect :
-  t ->
-  Types.side ->
-  Catalog.move_effect ->
-  (t * event list) Types.weighted_outcome list
-(** Resolve one move effect after a hit. *)
+  val use_move :
+    t ->
+    Types.side ->
+    Types.Moves.slot ->
+    (t * event list) Types.weighted_outcome list
+  (** Execute a catalog move with remaining PP after condition checks. *)
 
-val use_move :
-  t ->
-  Types.side ->
-  Types.Moves.slot ->
-  (t * event list) Types.weighted_outcome list
-(** Execute a catalog move with remaining PP after condition checks. *)
+  val use_item :
+    t -> Types.side -> Team.Bag.slot -> item_target -> t * event list
+  (** Apply and consume an available item. Return the original battle and no
+      events if the item is unavailable or has no applicable effect. *)
 
-val use_item : t -> Types.side -> Team.Bag.slot -> item_target -> t * event list
-(** Apply and consume an available item. Return the original battle and no
-    events if the item is unavailable or has no applicable effect. *)
+  val execute :
+    t -> Types.side -> action -> (t * event list) Types.weighted_outcome list
+  (** Execute one side's action and return its possible outcomes. A fainted user
+      skips its action. *)
 
-val execute :
-  t -> Types.side -> action -> (t * event list) Types.weighted_outcome list
-(** Execute one side's action and return its possible outcomes. A fainted user
-    skips its action. *)
+  val residual_damage : t -> Types.side -> t * event list
+  (** Apply end-of-round burn or poison damage to the active Pokémon if it has
+      HP. *)
 
-val residual_damage : t -> Types.side -> t * event list
-(** Apply end-of-round burn or poison damage to the active Pokémon if it has HP.
-*)
-
-val finish_round : t -> event list -> resolution
-(** Finish a round: apply burn and poison damage, then end the battle (a win, a
-    draw when both teams are out, or a draw at round 200), ask for replacements,
-    or start the next round. The round number only advances when the battle goes
-    on. *)
+  val finish_round : t -> event list -> resolution
+  (** Finish a round: apply burn and poison damage, then end the battle (a win,
+      a draw when both teams are out, or a draw at round 200), ask for
+      replacements, or start the next round. The round number only advances when
+      the battle goes on. *)
+end

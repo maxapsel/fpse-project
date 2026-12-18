@@ -25,7 +25,10 @@ module Make
   type slot = int
   type 'a t = 'a array
 
-  let size = Size.size
+  let size =
+    if Size.size < 1 then invalid_arg "Team_slots.Make: size must be positive"
+    else Size.size
+
   let first = 0
   let all = List.init size Fun.id
   let of_int n = if n >= 1 && n <= size then Some (n - 1) else None

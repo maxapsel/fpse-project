@@ -50,7 +50,7 @@ let with_member_tests =
       let hurt =
         { (Team.Roster.get team.members ~slot) with current_hp = HP 1 }
       in
-      let updated = Battle.with_member team slot hurt in
+      let updated = Battle.For_testing.with_member team slot hurt in
       let hps team =
         Team.Roster.to_list team.Battle.members |> List.map hp_of
       in
@@ -69,18 +69,18 @@ let test_bench_skips_active_and_fainted _ =
   let fainted =
     { (Team.Roster.get team.members ~slot) with current_hp = HP 0 }
   in
-  let team = Battle.with_member team slot fainted in
+  let team = Battle.For_testing.with_member team slot fainted in
   assert_equal
     ~printer:(string_of_list string_of_team_slot)
     (List.map team_slot [ 2; 4; 5; 6 ])
-    (Battle.bench team)
+    (Battle.For_testing.bench team)
 
 (* Struggle *)
 
 let out_of_pp battle side =
-  Battle.update_active battle side (fun pokemon ->
+  Battle.For_testing.update_active battle side (fun pokemon ->
       List.fold_left
-        (fun pokemon slot -> Battle.with_pp pokemon slot (PP 0))
+        (fun pokemon slot -> Battle.For_testing.with_pp pokemon slot (PP 0))
         pokemon Moves.all)
 
 let test_struggle_is_the_only_move _ =
@@ -98,7 +98,7 @@ let test_struggle_is_the_only_move _ =
 
 let test_struggle_hits _ =
   let battle = out_of_pp (battle 25 9) Player in
-  match Battle.execute battle Player Use_struggle with
+  match Battle.For_testing.execute battle Player Use_struggle with
   | [
    { outcome = after, Move_used { move = Struggle_move; _ } :: _; probability };
   ] ->
@@ -120,7 +120,7 @@ let test_typeless_damage _ =
 
 let test_fainted_user_skips _ =
   let battle = set_hp 0 (battle 25 9) Player in
-  match Battle.execute battle Player (Use_move (move_slot 1)) with
+  match Battle.For_testing.execute battle Player (Use_move (move_slot 1)) with
   | [
    { outcome = _, [ Action_skipped { pokemon; reason = User_fainted } ]; _ };
   ] ->
@@ -128,7 +128,9 @@ let test_fainted_user_skips _ =
   | _ -> assert_failure "expected the fainted user to skip"
 
 let test_switch _ =
-  match Battle.execute (battle 25 9) Player (Switch_to (team_slot 3)) with
+  match
+    Battle.For_testing.execute (battle 25 9) Player (Switch_to (team_slot 3))
+  with
   | [ { outcome = after, [ Pokemon_switched { from_slot; to_slot; _ } ]; _ } ]
     ->
       assert_team_slot Team.Roster.first from_slot;
@@ -140,7 +142,7 @@ let test_switch _ =
 (* Action order: switches before items before moves, then priority. *)
 let test_order_keys _ =
   let battle = battle 25 9 in
-  let key action = Battle.order_key battle Player action in
+  let key action = Battle.For_testing.order_key battle Player action in
   let first a b = compare (key a) (key b) > 0 in
   let potion =
     Battle.Use_item
@@ -169,7 +171,7 @@ let inflicted_tests =
   List.map
     (fun (ailment, condition) ->
       "inflict " ^ string_of_condition condition >:: fun _ ->
-      match Battle.inflicted_conditions ailment with
+      match Battle.For_testing.inflicted_conditions ailment with
       | [ { outcome; probability } ] ->
           assert_equal ~printer:string_of_condition condition outcome;
           assert_equal ~printer:string_of_float 1. probability
@@ -177,7 +179,7 @@ let inflicted_tests =
     inflicted_cases
 
 let test_inflicted_sleep _ =
-  let outcomes = Battle.inflicted_conditions (Sleep ()) in
+  let outcomes = Battle.For_testing.inflicted_conditions (Sleep ()) in
   assert_equal
     ~printer:(string_of_list string_of_condition)
     [ Some (Sleep Sleep1); Some (Sleep Sleep2); Some (Sleep Sleep3) ]
@@ -191,7 +193,7 @@ let heal_half =
 (* Pikachu has 95 HP; half of that, rounded down, is 47. *)
 let test_heal _ =
   let battle = set_hp 10 (battle 25 9) Player in
-  match Battle.apply_move_effect battle Player heal_half with
+  match Battle.For_testing.apply_move_effect battle Player heal_half with
   | [
    { outcome = after, [ HP_changed { new_hp = HP 57; _ } ]; probability = 1. };
   ] ->
@@ -199,7 +201,7 @@ let test_heal _ =
   | _ -> assert_failure "expected one heal to 57 HP"
 
 let test_heal_at_full_hp _ =
-  match Battle.apply_move_effect (battle 25 9) Player heal_half with
+  match Battle.For_testing.apply_move_effect (battle 25 9) Player heal_half with
   | [ { outcome = _, []; probability = 1. } ] -> ()
   | _ -> assert_failure "healing at full HP should change nothing"
 
@@ -220,13 +222,19 @@ let no_effect_tests =
   List.map
     (fun (name, prepare, effect_) ->
       name >:: fun _ ->
-      match Battle.apply_move_effect (prepare (battle 25 9)) Player effect_ with
+      match
+        Battle.For_testing.apply_move_effect
+          (prepare (battle 25 9))
+          Player effect_
+      with
       | [ { outcome = _, []; probability = 1. } ] -> ()
       | _ -> assert_failure "expected no change")
     no_effect_cases
 
 let test_partial_chance _ =
-  let outcomes = Battle.apply_move_effect (battle 25 9) Player (paralyze 0.3) in
+  let outcomes =
+    Battle.For_testing.apply_move_effect (battle 25 9) Player (paralyze 0.3)
+  in
   assert_equal
     ~printer:(string_of_list string_of_condition)
     [ Some Paralysis; None ]
@@ -256,13 +264,13 @@ let accuracy_catalog =
 
 let test_always_hits _ =
   let battle = battle ~catalog:(Lazy.force accuracy_catalog) 9 25 in
-  match Battle.use_move battle Player (move_slot 3) with
+  match Battle.For_testing.use_move battle Player (move_slot 3) with
   | [ { outcome = _, Move_used _ :: _; probability = 1. } ] -> ()
   | _ -> assert_failure "Tackle should hit with certainty"
 
 let test_never_hits _ =
   let battle = battle ~catalog:(Lazy.force accuracy_catalog) 9 25 in
-  match Battle.use_move battle Player (move_slot 4) with
+  match Battle.For_testing.use_move battle Player (move_slot 4) with
   | [ { outcome = _, [ Move_missed _ ]; probability = 1. } ] -> ()
   | _ -> assert_failure "Strength should miss with certainty"
 
@@ -270,7 +278,7 @@ let test_never_hits _ =
 let test_useless_item _ =
   let battle = battle 25 9 in
   let after, events =
-    Battle.use_item battle Player Team.Bag.first
+    Battle.For_testing.use_item battle Player Team.Bag.first
       (Pokemon_target Team.Roster.first)
   in
   assert_equal ~printer:string_of_int 0 (List.length events);
@@ -302,7 +310,7 @@ let test_illegal_opponent_action _ =
 (* The battle after [side]'s active Pokémon faints, waiting for replacements. *)
 let after_faint sides =
   let battle = List.fold_left (set_hp 0) (battle 25 9) sides in
-  (Battle.finish_round battle []).resulting_battle
+  (Battle.For_testing.finish_round battle []).resulting_battle
 
 let test_round_in_wrong_phase _ =
   match
@@ -417,7 +425,7 @@ let test_both_replacements _ =
 
 (* Ending a battle *)
 
-let finish battle = Battle.finish_round battle []
+let finish battle = Battle.For_testing.finish_round battle []
 
 let round_of battle =
   let (RoundNumber n) = (Battle.view battle).round_number in
@@ -474,7 +482,7 @@ let residual_tests =
     (fun (name, condition, maximum, expected) ->
       "residual " ^ name >:: fun _ ->
       let battle =
-        Battle.update_active (battle 25 9) Player (fun pokemon ->
+        Battle.For_testing.update_active (battle 25 9) Player (fun pokemon ->
             {
               pokemon with
               condition;
@@ -482,7 +490,7 @@ let residual_tests =
               maximum_hp = HP maximum;
             })
       in
-      let after, _ = Battle.residual_damage battle Player in
+      let after, _ = Battle.For_testing.residual_damage battle Player in
       assert_equal ~printer:string_of_int expected
         (hp_of (active_on after Player)))
     residual_cases

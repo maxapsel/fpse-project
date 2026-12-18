@@ -1,6 +1,7 @@
 open Pokelab
 open Types
 open Battle
+open Battle.For_testing
 open OUnit2
 open Fixtures
 
@@ -225,7 +226,7 @@ let test_ether () =
   let depleted =
     update_reserve initial (fun pokemon ->
         {
-          (Battle.with_pp pokemon (move_slot 1) (PP 13)) with
+          (Battle.For_testing.with_pp pokemon (move_slot 1) (PP 13)) with
           current_hp = HP 0;
         })
   in

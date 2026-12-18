@@ -107,18 +107,19 @@ let hp_of (pokemon : Battle.combatant) =
   hp
 
 let set_hp hp battle side =
-  Battle.update_active battle side (fun pokemon ->
+  Battle.For_testing.update_active battle side (fun pokemon ->
       { pokemon with current_hp = HP hp })
 
 let set_condition condition battle side =
-  Battle.update_active battle side (fun pokemon -> { pokemon with condition })
+  Battle.For_testing.update_active battle side (fun pokemon ->
+      { pokemon with condition })
 
 (* Faint every member of a side's team. *)
 let faint_all battle side =
   let team = Battle.team_for battle side in
   let faint (pokemon : Battle.combatant) = { pokemon with current_hp = HP 0 } in
   let members = Team.Roster.map faint team.members in
-  Battle.with_team battle side { team with members }
+  Battle.For_testing.with_team battle side { team with members }
 
 let total_probability outcomes =
   List.fold_left (fun sum { probability; _ } -> sum +. probability) 0. outcomes

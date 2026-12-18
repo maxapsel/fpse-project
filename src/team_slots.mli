@@ -52,7 +52,10 @@ module type S = sig
 end
 
 (** Builds a collection of [Size.size] slots. Each application makes new
-    abstract types, so slots of different collections cannot be mixed up. *)
+    abstract types, so slots of different collections cannot be mixed up.
+
+    @raise Invalid_argument
+      if [Size.size] is less than 1, since [first] must be a real slot. *)
 module Make
     (Size : sig
       val size : int

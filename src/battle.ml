@@ -963,3 +963,28 @@ let event_of_json battle json =
         | _ -> None)
     | _ -> None
   with Invalid_save -> None
+
+module For_testing = struct
+  type nonrec action_category = action_category = Move | Item | Switch
+
+  type nonrec order_key = order_key = {
+    category : action_category;
+    priority : Catalog.priority;
+    speed : int * int;
+  }
+
+  let with_team = with_team
+  let with_member = with_member
+  let update_active = update_active
+  let bench = bench
+  let with_pp = with_pp
+  let switch = switch
+  let order_key = order_key
+  let inflicted_conditions = inflicted_conditions
+  let apply_move_effect = apply_move_effect
+  let use_move = use_move
+  let use_item = use_item
+  let execute = execute
+  let residual_damage = residual_damage
+  let finish_round = finish_round
+end
