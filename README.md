@@ -1,212 +1,323 @@
 # Pokélab
 
 Pokélab is a Pokémon battle simulator written in OCaml by Max Apsel and Kadin
-Khalloufi. You build a team of six Pokémon and six items and battle an AI
-opponent whose difficulty is tied to its algorithm: random moves (Easy), a
-one-round expectimax search (Medium) and a deeper bounded search (Hard). A team
-optimizer and a browser interface are planned. The full plan is in [Design.md](./Design.md).
+Khalloufi. You build a team of six Pokémon and six items, then battle an AI
+opponent whose difficulty comes from its algorithm:
 
-This README is our code checkpoint progress report.
+| Difficulty | How it plays |
+|---|---|
+| Easy | Picks a random legal move. |
+| Medium | Expectimax one round ahead. |
+| Hard | Expectimax with iterative deepening under a node budget, up to four rounds ahead. |
 
-## Play in the browser
+A team optimizer recommends rosters against a chosen opponent, games can be
+saved and resumed, and everything runs in a browser UI served by Dream. The
+original proposal is in [Design.md](./Design.md). For a guided walkthrough with
+diagrams, the one we follow at the demo, see
+[presentation.md](./presentation.md).
 
-From the repository root with the OCaml dependencies below installed, run
+![A battle on Hard: Omastar against Blue's Arcanine.](docs/battle.png)
+
+## Features
+
+- **151 Pokémon** with Gen I types, four moves each, 14 items and 14 preset
+  trainers (the Gym Leaders, the Elite Four, Red and Blue).
+- **A full battle engine:** power, accuracy, priority, same-type bonus, type
+  effectiveness with immunities, Struggle, burn, freeze, paralysis, poison,
+  sleep and drowsiness, items (HP, PP, revives, cures), switching, forced
+  replacements, wins, draws and a 200-round limit.
+- **Exact probabilities:** a round returns every possible result with its
+  probability, which is what the AI searches over.
+- **Three AI difficulties** built on one reusable expectimax library.
+- **Team optimizer:** a beam search that recommends three different teams and a
+  bag of items against the opponent, with a score breakdown for each.
+- **Save and load:** one save that restores the battle, its history and the
+  random state, so a loaded game plays on exactly as it would have.
+- **Browser UI:** team building with search, filters and sorting, the
+  optimizer, battles with a turn log, and saves.
+
+## Install
+
+Requirements: OCaml 5.5 and opam. Install the OCaml dependencies (including the
+test libraries) from the repository root:
 
 ```sh
-dune exec web/main.exe
+opam install . --deps-only --with-test --working-dir
 ```
 
-Open [Pokélab](http://127.0.0.1:8080). The JavaScript interface in
-[`web/public/`](./web/public) needs no npm install or frontend build. A separate
-Dream executable in [`web/`](./web) connects it to the existing Pokélab library.
+The dependencies are listed in [pokelab.opam](./pokelab.opam): `dune`,
+`yojson`, `dream` and `lwt`, plus `ounit2`, `qcheck-core`, `qcheck-ounit` and
+`bisect_ppx_ng` for the tests.
 
-- Choose which side goes first. Click a Pokémon to replace it or swap slots,
-  or choose **Browse all 151 Pokémon** to edit several slots at once. Use
-  **Apply team** to keep the changes or **Cancel** to discard them.
-  Slot 01 leads the team. Click any item to change it.
-- Search by name, Pokédex number (such as `#025`), type, or move. Filter by
-  either of a Pokémon’s types and sort by name, number, or any of its six stats.
-- Choose a preset trainer or build the opponent by hand. The optimizer can
-  rank teams for whichever side goes second. **Use only these**, **Add**, and
-  **Remove** apply to every match across all pages. Select at least six
-  candidates and use **View team score** to see the evaluation and item bag.
-- **Save & exit** writes one local save on the server. **Load game** resumes
-  it, including turn history and random state. A new save replaces the last
-  one. Unsaved turns are lost when you refresh the page.
+System packages: Dream needs OpenSSL and pkg-config. If opam reports them
+missing, install them with your system package manager (for example
+`brew install openssl pkg-config` on macOS or
+`sudo apt install libssl-dev pkg-config` on Ubuntu) and rerun the command above.
 
-The web app loads the [full catalog](./data/full/README.md) by default. The interface uses the artwork
-from the supplied Figma design and type emblems for Pokémon without portraits.
-To use another catalog, set `POKELAB_DATA` to a directory containing the five
-CSVs in the [starter format](./data/starter/README.md) and restart the server.
-Use separate save directories for incompatible catalogs.
+Other tools outside opam, both optional:
+
+- **Node.js 22.7 or newer** runs the web integration tests. No npm install is
+  needed.
+- **Python 3** is only needed to regenerate the full catalog from PokéAPI's
+  CSVs (see [data/full/README.md](./data/full/README.md)). The generated CSVs are
+  checked in, so building and playing don't need it.
+
+## Run
+
+```sh
+dune build                          # build everything
+dune exec web/main.exe              # the browser UI at http://127.0.0.1:8080
+dune exec demo/easy-mode/main.exe   # a terminal battle against Easy AI
+```
+
+In the browser:
+
+1. Pick a difficulty and which side builds its team first.
+2. Build your team: click a slot to change a Pokémon or item, or **Browse all
+   151 Pokémon** to search by name, number, type or move, filter by type and
+   sort by any stat.
+3. Pick the opponent: a preset trainer, a team built by hand, or the
+   optimizer's recommendation for whichever side builds second.
+4. Battle: choose a move, switch or item each round and read what happened in
+   the log.
+5. **Save & exit** keeps the battle. **Load game** resumes it later.
+
+To reproduce the demo exactly, follow the steps in
+[presentation.md](./presentation.md#2-live-demo).
+
+The terminal demo uses the small [starter catalog](./data/starter/README.md)
+(8 species) and lists your legal moves, switches and items by number each
+round.
 
 | Environment variable | Default |
 |---|---|
-| `POKELAB_DATA` | `data/full` |
+| `POKELAB_DATA` | `data/full` (any directory with the five CSVs in the [starter format](./data/starter/README.md)) |
 | `POKELAB_SAVES` | `web/saves` (stores `latest.json`) |
-| `PORT` | `8080` on the loopback interface |
+| `PORT` | `8080`, on the loopback interface only |
 
-The optional web integration tests use Node.js 22.7+ and start temporary servers
-with separate save directories for the full and starter catalogs.
+## How the code is organised
+
+Three dune libraries and two executables:
+
+| Folder | What it is |
+|---|---|
+| `src/search/` | Library `search`: a depth-limited expectimax over any game. Knows nothing about Pokémon. |
+| `src/utils/` | Library `utils`: `Utils.Fraction`, exact non-negative fractions. |
+| `src/` | Library `pokelab`: the game. |
+| `web/` | The Dream server and the JavaScript UI in `web/public/` (no frontend build). |
+| `demo/easy-mode/` | The terminal battle. |
+| `test/` | 15 OUnit2 suites, one executable each. |
+| `data/` | The starter and full catalogs as CSV. |
+
+Libraries we use:
+
+| Library | What for |
+|---|---|
+| Dream | The web server: JSON API routes and the static UI files |
+| Lwt | Asynchronous file I/O for saves, and Dream's request handlers |
+| Yojson | Saves and the browser API |
+| OUnit2, QCheck | Unit tests and randomized property tests |
+| bisect_ppx_ng | Test coverage |
+
+The `pokelab` modules, from the bottom up:
+
+```
+Team_slots   fixed-size slot collections (roster 6, bag 6, moves 4)
+Types        shared IDs, elements, stats, HP/PP, statuses, sides
+Catalog      loads and checks the CSVs, type chart
+Team         a valid roster of six distinct species and a bag of six items
+Rng          randomness as a state monad
+Battle       the immutable battle engine and its exact round outcomes
+Ai           Easy, Medium and Hard (uses the search library)
+Optimizer    beam-search team recommendations
+Setup        the team-building steps before a battle
+Game         a running game: battle, AI turns, history, random state
+Save         reading and writing the save file (Lwt)
+```
+
+A few design choices worth pointing out:
+
+- **Immutable state everywhere.** `Battle.t` and `Game.t` are values. The AI
+  explores futures by computing new battles, never by undoing moves.
+- **Randomness is a state monad** (`Rng`). A random computation is an
+  `'a Rng.t` built with `let*`, and `Rng.run` supplies the state once at the
+  top. That makes every game reproducible from its seed, which saves rely on.
+- **Slots can't be mixed up.** `Team_slots.Make (Size) ()` is a generative
+  functor, so the roster, bag and move slots are three different abstract types,
+  created only through a range-checked `of_int`. No code outside that module
+  mentions 6 or 4.
+- **A small public battle interface.** Game code uses `legal_actions`,
+  `round_outcomes` and `replace`. The engine's individual steps are only
+  reachable as `Battle.For_testing`, so the tests can check each rule on its
+  own.
+- **Errors are values.** Loading, team building, battle actions, the search and
+  saves all return `result` types with specific error variants.
+
+## The search library and the AI
+
+`Search.Make` is a functor over any game described as a `Search.MODEL`:
+
+```ocaml
+module type MODEL = sig
+  type state
+  type action
+  val legal_actions : state -> action list
+  val evaluate : state -> value
+  val outcomes : state -> action:action -> state outcome list  (* probabilities sum to 1 *)
+end
+```
+
+This is the standard expectimax tree for a game with chance, the same as a
+Markov decision process. A state is a **decision node** whose edges are its
+legal actions. Taking an action leads to a **chance node** whose edges are
+`outcomes`, each with its probability. The search computes the best action's
+expected value: the maximum over actions of the probability-weighted average
+over outcomes, down to a depth limit, where `evaluate` scores the leaves.
+
+A battle is really a simultaneous-move game: both sides choose at once. We
+model the human player's choice as part of the chance node, a probability
+distribution over their actions, which turns the battle into an MDP that
+expectimax solves.
+
+`best_action` deepens one step at a time (iterative deepening) and stops when
+the next depth would not fit in the node budget, predicting each search's
+size from how fast the last one grew. The one-step search always finishes, so
+there is always an answer. To show the library is independent of Pokémon,
+[test/search_test.ml](./test/search_test.ml) runs it on a dice game.
+
+How the difficulties use it ([src/ai.mli](./src/ai.mli)):
+
+- **Easy:** a random legal move or replacement.
+- **Medium:** one round deep. It expects the player to attack: 90% of the weight
+  goes to the player's moves and 10% to their other actions.
+- **Hard:** as deep as a budget of 100,000 visited states allows, up to four
+  rounds (about 0.2 seconds a turn). It expects the player's strongest attacks,
+  weighted by how much of its HP each threatens, and adds item and matchup terms
+  to the evaluation. In play it finishes off weakened Pokémon and switches out
+  of bad matchups.
+
+In our runs of 100 games each, Medium beat Easy 88 to 12 and Hard beat Medium
+62 to 38. A strong human can still beat Hard.
+
+The **team optimizer** ([src/optimizer.mli](./src/optimizer.mli)) scores a team
+against the opponent on six factors (offensive coverage, defensive coverage,
+shared weaknesses, speed, role diversity and item utility) and builds teams one
+member at a time, keeping the best 20 partial teams at each step (a beam
+search). It returns three teams that each differ from the others by at least
+two members, and leads with the member that matches up best against the
+opponent's lead.
+
+## Tests
 
 ```sh
+dune test                    # 302 OUnit2 and QCheck tests in 15 suites
 dune build web/main.exe
-node --test web/test.mjs
+node --test web/test.mjs     # 6 web integration tests (starts its own servers)
 ```
 
-## Building, running and testing
+| Suite | Tests | What it checks |
+|---|---|---|
+| `battle_core_test` | 58 | Damage, action order, move effects, accuracy, illegal actions, replacements, endings, round outcomes summing to 1 |
+| `battle_items_test`, `battle_status_test` | 6 + 6 | Item rules, statuses, speed modifiers |
+| `catalog_test` | 49 | The starter data, the type chart and 21 kinds of bad CSV, each with its exact error |
+| `team_test`, `team_slots_test` | 6 + 10 | Team validation; slot bounds for rosters, bags and move sets |
+| `rng_test` | 16 | Sampling, repeatability and the three monad laws |
+| `search_test` | 18 | The search on a dice game: values, ties, depth, budget, errors |
+| `ai_test` | 29 | The evaluation and each difficulty's choices |
+| `fraction_test` | 32 | Construction, arithmetic and lowest terms |
+| `optimizer_test` | 12 | Distinct alternatives, small and exact pools, the lead |
+| `setup_test`, `game_test` | 13 + 24 | Team-building steps; full games, history and legal choices |
+| `save_test` | 18 | Round trips, broken saves and disk errors |
+| `properties_test` | 5 | QCheck properties, below |
 
-Requirements: OCaml 5 with the course's opam packages (`dune`, `ounit2`,
-`yojson`, `dream`, `lwt`, and `bisect_ppx_ng` for coverage). Nothing else is needed.
+[test/properties_test.ml](./test/properties_test.ml) states each property as an
+`INVARIANT` comment and checks it on hundreds of random cases:
 
-```sh
-dune build                                  # build everything
-dune test                                   # run all test suites
-dune exec demo/easy-mode/main.exe           # play a battle against Easy AI in the terminal
-dune exec demo/dream/main.exe               # Dream "hello world" (http://localhost:8080)
-```
-
-The terminal demo shows each round's state, lists your legal actions (moves,
-switches and items, by number) and prints what happened.
+- Battles between random teams with random legal play stay valid and always end.
+- A game saved at any point loads back and plays on exactly like the original.
+- For random game trees, the search stays within its budget and gives exactly
+  the same answer as a plain reference expectimax.
+- Recommended teams are valid: one to three different teams of six species from
+  the pool.
+- Fraction sums and products are always in lowest terms.
 
 ### Coverage
 
 ```sh
+rm -rf _build/default/test/_bisect
 dune test --force --instrument-with bisect_ppx_ng
 bisect-ppx-report summary --per-file --coverage-path _build/default/test/_bisect
-bisect-ppx-report html --coverage-path _build/default/test/_bisect  
+bisect-ppx-report html --coverage-path _build/default/test/_bisect   # writes _coverage/index.html
 ```
 
-Current coverage is 93% of the project (201 tests in 9 suites). Most of the
-uncovered code is functions that are declared but not written yet (will be higher with final project).
+Run the report right after the instrumented run: a plain `dune test` clears
+the coverage data.
 
 | File | Coverage |
 |---|---|
 | `src/search/search.ml` | 100% |
 | `src/utils/fraction.ml` | 100% |
+| `src/setup.ml` | 100% |
 | `src/types.ml` | 100% |
-| `src/battle.ml` | 98% |
-| `src/rng.ml` | 90% |
-| `src/ai.ml` | 89% |
-| `src/catalog.ml` | 85% |
-| `src/team.ml` | 77% |
+| `src/team.ml` | 97.8% |
+| `src/save.ml` | 97.6% |
+| `src/optimizer.ml` | 96.2% |
+| `src/ai.ml` | 95.8% |
+| `src/game.ml` | 95.2% |
+| `src/battle.ml` | 95.1% |
+| `src/team_slots.ml` | 94.7% |
+| `src/rng.ml` | 93.3% |
+| `src/catalog.ml` | 86.8% |
+| **Total** | **94.6%** |
 
-## Where the code is
+The web server (`web/*.ml`) is an executable, so the Node tests cover it
+instead of bisect.
 
-| Folder | What it is |
-|---|---|
-| `src/search/` | Library: `search`, a depth-limited expectimax over any game. |
-| `src/utils/` | Library: `utils`, with `Utils.Fraction`, exact non-negative fractions. |
-| `src/` | Game library: `pokelab`, with the catalog, teams, battle engine, randomness and AI. |
-| `demo/easy-mode/` | Terminal battle against Easy AI. |
-| `demo/dream/` | Dream setup check from the proposal. |
-| `test/` | OUnit2 test suites, one executable per suite. |
-| `data/starter/` | Starter game data as CSV: 8 species, 15 moves, 10 items, 2 trainers. |
-| `data/full/` | Web catalog with 151 species, four moves per species, 14 items, and 14 trainer presets. |
+## Changes since the code checkpoint
 
-### The search library
+- Team-related types moved out of `Types` into `Team.Roster` and `Team.Bag`.
+- The hard-coded six team and bag slots (and four move slots) became one
+  `Team_slots.Make` functor over an array, so an `item5` typo is impossible.
+- `src/dune` uses `(modules :standard)`, so every module is built and covered.
+- The search's result is a plain record (`expanded_nodes : int`), and the unused
+  `key` was removed from `MODEL`.
+- Added: the Hard AI, the QCheck properties, `Game.legal_actions`, save and
+  load in JSON, and the opam file.
+- The terminal demo prints "It had no effect." when a move hits an immune type
+  (for example a Normal move against Gengar, a Ghost type).
 
-Search.Make is a functor: give it any game as a Search.MODEL (states, legal
-actions, an evaluation, and each action's outcomes with probabilities) and its
-best_action picks the move with the highest expected value up to max_depth
-steps ahead (default 2). The AI uses it for battles (src/ai.ml), and
-test/search_test.ml runs it on a dice game to show it works without Pokémon.
+## Known limitations
 
-## Progress
+- The rules are simplified (see [Design.md](./Design.md), section 6): no
+  critical hits, random damage, abilities, held items, weather or evolution,
+  and some moves have simplified effects. Six species with fewer than four
+  supported moves get placeholder "Practice" moves.
+- The AI treats the player as a probability distribution, not as an opponent
+  playing their best, so it can be exploited.
+- There is one save slot, and a new save replaces it. Refreshing the page loses
+  unsaved turns.
+- `Utils.Fraction` is exact only while numerators and denominators stay below
+  2^30, which the game's HP fractions always do.
+- The terminal demo plays only against Easy, with the starter catalog.
 
-### What is working
+## Data and art
 
-- Catalog (`catalog.ml`): loads species, moves, move sets and items from
-  CSV and reports precise errors, such as a bad header, a wrong field with its
-  row and column, an unknown move, or a missing or repeated move slot. It also
-  has the type effectiveness chart, including dual types and immunities.
-- Teams (`team.ml`): validates a roster of six distinct species and a bag
-  of six items.
-- Battle engine (`battle.ml`): a complete, immutable battle.
-  - Moves with power, accuracy, priority, same-type bonus and type
-    effectiveness, and Struggle when a Pokémon is out of PP.
-  - Action order: switches, then items, then moves by priority and speed, with
-    speed ties split 50/50.
-  - Status effects: burn, freeze, paralysis, poison, sleep (1 to 3 turns) and
-    drowsiness, with their skip chances, speed changes and end-of-round damage.
-  - Items: HP potions, PP restores, revives and status cures.
-  - Switching, forced replacements after a faint, wins, draws and a 200-round
-    limit.
-  - `round_outcomes` returns every possible result of a round with its exact
-    probability, which is what the search needs.
-- Randomness (`rng.ml`): a state monad (see below).
-- AI (`ai.ml`):
-  - Easy picks a random legal move or replacement.
-  - Medium runs the search one round deep. It treats the player's choice
-    as a chance event (90% of the weight on attacks) and judges forced
-    replacements by the round after.
-- Terminal demo: a full battle against Easy AI.
-- Team optimizer (`optimizer.ml`) recommends teams against a selected opponent.
-- Game setup and session management (`setup.ml`, `game.ml`).
-- Saving and loading battles (`save.ml`).
-- Dream web server (`web/main.ml`) serves the browser interface and
-  handles API requests for team recommendations, battles and saves.
-
-### Not done yet (Done by Presentation)
-
-- Hard AI: deeper search with a node budget (`max_nodes` is accepted but
-  not used yet).
-- Other catalog functions: `all_species`, `all_moves` and
-  `search_species`.
-- Saving and loading: the JSON functions (`Team.to_json`/`of_json`,
-  `Battle.to_json`/`of_json`, `Rng.encode`/`decode`).
-- Full Gen 1 data: the starter data has 8 species.
-- `.opam` file: for the final submission.
-- UI: based on figma presentation
-
-## Feedback from proposal
-
-1. Possible reuse? (`Battle.condition` previously repeated
-   `Types.ailment`). Now they come from one parametrized type,
-   `type 'sleep status = Burn | Freeze | Paralysis | Poisoned | Sleep of 'sleep | Drowsiness`.
-   The catalog uses `ailment = unit status` (sleep has no length yet), and a
-   battle uses `condition = sleep_turns status option` (`None` is healthy and
-   sleep carries its turns left).
-2. Added `Utils` library with `Fraction`: `src/utils/` has an abstract
-   `Utils.Fraction.t`, always in lowest terms, built with
-   `make : numerator:int -> denominator:int -> t option`, with `plus`, `times`,
-   `compare` and `scale` (an integer times a fraction, rounded down, without
-   overflow). This replaced the old `hp_fraction` record in the catalog and the
-   overflow trick in the battle.
-3. `Rng` is now a state monad:  A random computation is an `'a Rng.t`,
-   combined with `return`, `bind`, `map` and `let*`/`let+`, so no code passes
-   the random state around by hand. `Rng.run` supplies it once, at the top. A
-   draw never changes the state it is given, so computations are repeatable.
-   The tests check the three monad laws.
-4. A default for the search limits: `best_action` takes
-   optional `?max_depth` and `?max_nodes` with defaults (`Search.default_max_depth`
-   and `Search.default_max_nodes`). We also moved `Search` into its own library
-   with `module type S` and its own outcome type, and replaced its mutable node
-   counter with a count passed through the recursion.
-
-## Tests
-
-`test/` has 9 OUnit2 suites:
-
-- `battle_items_test` and `battle_status_test`: item and status rules.
-- `battle_core_test`: HP fractions, team slots, Struggle, action order, move
-  effects, accuracy, illegal actions, replacements, endings and the round limit.
-  It also checks that every pair of legal actions gives outcome probabilities
-  that sum to 1.
-- `catalog_test`: the starter data, type effectiveness, and 21 kinds of invalid
-  CSV, each with its exact error.
-- `team_test`: valid teams and each team error.
-- `rng_test`: sampling rules, repeatability and the monad laws.
-- `search_test`: the search on a dice game.
-- `ai_test`: evaluation, Easy and Medium.
-- `fraction_test`: construction, arithmetic, laws over many pairs, and
-  overflow-safe scaling.
-
-Tests are generated from tables of cases. Shared helpers are in `test/fixtures.ml`.
+- **Data.** The full catalog is generated from the
+  [PokéAPI CSV tables](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv)
+  by [data/build_full_catalog.py](./data/build_full_catalog.py). See
+  [data/full/README.md](./data/full/README.md) for how it was built.
+- **Art.** The browser layout is based on our Figma mockup.
+  [Pokémon portraits and trainer sprites](./web/public/art/README.md) come from
+  the PokéAPI and Pokémon Showdown repositories.
+  [Item art](./web/public/art/items/README.md) includes PokéAPI icons and a
+  custom Wake Tonic.
 
 ## AI usage
 
-Max used Codex and Kadin used Claude, mainly to explain concepts and
-break down which test cases were missing. AI was also used to write 
-the terminal demo (`demo/easy-mode/`), including its main game loop. 
-We reviewed and tested every change.
+Max and Kadin were the primary contributors to Pokélab. We led the design and
+implementation, wrote and integrated most of the project, and reviewed and
+tested the work throughout. We used Claude Code and Codex as development
+assistants: they helped draft and refine portions of code, generate and improve
+tests, debug and review changes, and prepare documentation and presentation
+materials. We evaluated and adapted AI-assisted work before including it; the
+final technical decisions and responsibility for the project were ours.

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="402" viewBox="0 0 1120 402" role="img" aria-labelledby="title desc">
+<title id="title">A turn in two passes</title><desc id="desc">Blue considers hypothetical pairs of actions and scores all weighted outcomes. Once Blue has chosen, the game passes both actual actions to the same battle engine, then samples one outcome.</desc>
+<rect x="0" y="0" width="1120" height="402" rx="18" fill="#f6f6fc"/>
+<text x="32" y="49" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="32" font-weight="700" text-anchor="start">One engine, two uses</text>
+<text x="1088" y="48" fill="#596078" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="600" text-anchor="end">Game.submit</text>
+<rect x="381" y="83" width="355" height="263" rx="16" fill="#171d30"/>
+<text x="558" y="125" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">Battle.round_outcomes</text>
+<circle cx="452" cy="208" r="9" fill="#ffffff"/>
+<path d="M464 208C513 208 518 176 561 176" fill="none" stroke="#818ca8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="566" cy="176" r="6" fill="#88ccff"/>
+<rect x="588" y="170" width="52" height="12" rx="4" fill="#88ccff"/>
+<path d="M464 208C513 208 518 208 561 208" fill="none" stroke="#818ca8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="566" cy="208" r="6" fill="#88ccff"/>
+<rect x="588" y="202" width="90" height="12" rx="4" fill="#88ccff"/>
+<path d="M464 208C513 208 518 240 561 240" fill="none" stroke="#818ca8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<circle cx="566" cy="240" r="6" fill="#88ccff"/>
+<rect x="588" y="234" width="34" height="12" rx="4" fill="#88ccff"/>
+<text x="558" y="286" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-size="22" font-weight="500" text-anchor="middle">Possible next states</text>
+<text x="558" y="314" fill="#c3ccde" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="400" text-anchor="middle">and their probabilities</text>
+<rect x="30" y="82" width="292" height="118" rx="13" fill="#ece8ff"/>
+<rect x="797" y="82" width="293" height="118" rx="13" fill="#ece8ff"/>
+<text x="50" y="117" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start">Search</text>
+<text x="50" y="151" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">One candidate action</text>
+<text x="50" y="178" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">+ one possible reply</text>
+<path d="M333 141H369m-9 -7l9 7 -9 7" fill="none" stroke="#6346d8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M748 141H785m-9 -7l9 7 -9 7" fill="none" stroke="#6346d8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="817" y="117" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Search.Make</text>
+<text x="817" y="151" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">Average the scores</text>
+<text x="817" y="178" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">and pick the best action.</text>
+<rect x="30" y="227" width="292" height="118" rx="13" fill="#d7f4ee"/>
+<rect x="797" y="227" width="293" height="118" rx="13" fill="#d7f4ee"/>
+<text x="50" y="262" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start">Live play</text>
+<text x="50" y="296" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">Your chosen action</text>
+<text x="50" y="323" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">+ Blue’s chosen action</text>
+<path d="M333 286H369m-9 -7l9 7 -9 7" fill="none" stroke="#006e66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M748 286H785m-9 -7l9 7 -9 7" fill="none" stroke="#006e66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="817" y="262" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Rng.sample</text>
+<text x="817" y="296" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">Draw one outcome</text>
+<text x="817" y="323" fill="#22263d" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="start">and log its events.</text>
+<text x="560" y="380" fill="#596078" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="500" text-anchor="middle">Blue finishes choosing before the live game pairs the two actions.</text>
+</svg>

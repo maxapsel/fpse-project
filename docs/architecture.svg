@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="770" viewBox="0 0 1120 770" role="img" aria-labelledby="title desc">
+<title id="title">Pokélab module map</title>
+<desc id="desc">Follow each arrow from a caller to a dependency. The Dream server uses Setup, Game and Save. Game uses Ai, Rng and Battle. Ai uses the generic Search library. The optimizer uses Battle, Team and Catalog. Battle uses Team and Utils.Fraction.</desc>
+<rect width="1120" height="770" fill="#f5f5fa"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6.5" refY="3.5" orient="auto"><path fill="#717798" d="M0 0 L7 3.5 L0 7Z"/></marker></defs>
+<text x="30" y="47" fill="#20233a" font-size="29" font-weight="700" text-anchor="start">How Pokélab fits together</text>
+<text x="1089" y="45" fill="#51566e" font-size="18" font-weight="400" text-anchor="end">Selected dependencies. Each arrow means “uses”.</text>
+<rect x="28" y="77" width="818" height="94" rx="15" fill="#20233a" stroke="none"/>
+<text x="52" y="114" fill="#f5f7fd" font-size="23" font-weight="700" text-anchor="start">Browser</text>
+<text x="52" y="143" fill="#b4bfd1" font-size="17" font-weight="400" text-anchor="start">JavaScript UI</text>
+<text x="251" y="115" fill="#88cdff" font-size="15" font-weight="700" text-anchor="middle">HTTP</text>
+<path d="M205 127H298m-8-7 8 7-8 7m-77-14-8 7 8 7" fill="none" stroke="#88cdff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="337" y="114" fill="#f5f7fd" font-size="23" font-weight="700" text-anchor="start">Dream server</text>
+<text x="337" y="143" fill="#b4bfd1" font-size="17" font-weight="400" text-anchor="start">web/main.ml</text>
+<path d="M536 97 L536 151" fill="none" stroke="#4d5270" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="565" y="114" fill="#f5f7fd" font-size="20" font-weight="700" text-anchor="start">Game_json</text>
+<text x="565" y="143" fill="#f5f7fd" font-size="20" font-weight="700" text-anchor="start">Catalog_json</text>
+<rect x="875" y="77" width="217" height="94" rx="15" fill="#e0eaf9" stroke="none"/>
+<text x="983" y="114" fill="#20233a" font-size="21" font-weight="700" text-anchor="middle">Terminal demo</text>
+<text x="983" y="143" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Uses Battle and Ai</text>
+<rect x="28" y="205" width="818" height="540" rx="18" fill="#eaeaf3" stroke="#dcdcea"/>
+<text x="51" y="234" fill="#6243c5" font-size="15" font-weight="700" text-anchor="start">POKELAB</text>
+<text x="876" y="234" fill="#51566e" font-size="15" font-weight="700" text-anchor="start">OCAML LIBRARIES</text>
+<path d="M437 171 V254" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M437 188H714" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M714 188V254" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M437 188H160V254" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="51" y="255" width="218" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="160" y="285" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Setup</text>
+<text x="160" y="311" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Choose both teams</text>
+<rect x="328" y="255" width="218" height="76" rx="12" fill="#eae5ff" stroke="#bcb1ee"/>
+<text x="437" y="285" fill="#6243c5" font-size="22" font-weight="700" text-anchor="middle">Game</text>
+<text x="437" y="311" fill="#4e3f87" font-size="17" font-weight="400" text-anchor="middle">Run a turn</text>
+<rect x="605" y="255" width="218" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="714" y="285" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Save</text>
+<text x="714" y="311" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Read and write with Lwt</text>
+<path d="M328 293H270" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M605 293H547" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M160 331V389" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M437 331V389" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M437 351H714V389" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M360 331V357H298V518" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="51" y="390" width="218" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="160" y="420" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Optimizer</text>
+<text x="160" y="446" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Rank teams by matchup</text>
+<rect x="328" y="390" width="218" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="437" y="420" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Rng</text>
+<text x="437" y="446" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Sample one outcome</text>
+<rect x="605" y="390" width="218" height="76" rx="12" fill="#eae5ff" stroke="#bcb1ee"/>
+<text x="714" y="420" fill="#6243c5" font-size="22" font-weight="700" text-anchor="middle">Ai</text>
+<text x="714" y="446" fill="#4e3f87" font-size="17" font-weight="400" text-anchor="middle">Choose a response</text>
+<path d="M605 428H547" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M160 466V518" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M714 466V518" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M823 428H874" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="875" y="364" width="217" height="128" rx="14" fill="#d8f0ec" stroke="none"/>
+<text x="983" y="398" fill="#11665f" font-size="22" font-weight="700" text-anchor="middle">Search.Make</text>
+<text x="983" y="431" fill="#20233a" font-size="18" font-weight="400" text-anchor="middle">Expectimax for</text>
+<text x="983" y="455" fill="#20233a" font-size="18" font-weight="400" text-anchor="middle">any MODEL</text>
+<rect x="51" y="519" width="772" height="76" rx="13" fill="#20233a" stroke="none"/>
+<text x="76" y="565" fill="#f5f7fd" font-size="24" font-weight="700" text-anchor="start">Battle</text>
+<text x="201" y="564" fill="#f5f7fd" font-size="19" font-weight="400" text-anchor="start">Apply the rules and enumerate possible next states</text>
+<path d="M823 557H874" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="875" y="519" width="217" height="111" rx="14" fill="#d8f0ec" stroke="none"/>
+<text x="983" y="555" fill="#11665f" font-size="21" font-weight="700" text-anchor="middle">Utils.Fraction</text>
+<text x="983" y="587" fill="#20233a" font-size="18" font-weight="400" text-anchor="middle">Scale HP and</text>
+<text x="983" y="610" fill="#20233a" font-size="18" font-weight="400" text-anchor="middle">compare fractions</text>
+<path d="M136 595V640" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<path d="M333 595V640" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="51" y="641" width="169" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="135.5" y="671" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Team</text>
+<text x="135.5" y="697" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Check rosters</text>
+<path d="M220 679h31" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="252" y="641" width="169" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="336.5" y="671" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Catalog</text>
+<text x="336.5" y="697" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Load CSVs</text>
+<path d="M421 679h31" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="453" y="641" width="169" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="537.5" y="671" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Types</text>
+<text x="537.5" y="697" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">IDs and stats</text>
+<path d="M622 679h31" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+<rect x="654" y="641" width="169" height="76" rx="12" fill="#fff" stroke="#dcdcea"/>
+<text x="738.5" y="671" fill="#20233a" font-size="22" font-weight="700" text-anchor="middle">Team_slots</text>
+<text x="738.5" y="697" fill="#51566e" font-size="17" font-weight="400" text-anchor="middle">Fixed sizes</text>
+<path d="M337 717V734H983V631" fill="none" stroke="#717798" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
+</g>
+</svg>

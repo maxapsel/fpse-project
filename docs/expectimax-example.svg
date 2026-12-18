@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="772" viewBox="0 0 1120 772" role="img" aria-labelledby="title desc">
+<title id="title">Expectimax with one and two rounds</title>
+<desc id="desc">Illustrative example. Medium prefers A, scoring 5 against 4. Hard can choose C or D after each reply. With 75 and 25 percent reply weights, A scores 4 and B scores 6.</desc>
+<rect width="1120" height="772" fill="#151b29"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="34" y="45" fill="#f5f7fd" font-size="29" font-weight="700" text-anchor="start">Expectimax</text>
+<text x="225" y="44" fill="#b4bfd1" font-size="18" font-weight="400" text-anchor="start">Illustrative scores</text>
+<rect x="493" y="29" width="16" height="16" rx="4" fill="#88cdff" stroke="none"/>
+<text x="518" y="44" fill="#f5f7fd" font-size="18" font-weight="400" text-anchor="start">Best action</text>
+<rect x="681" y="29" width="16" height="16" rx="8" fill="#ffbb80" stroke="none"/>
+<text x="706" y="44" fill="#f5f7fd" font-size="18" font-weight="400" text-anchor="start">Weighted average</text>
+<rect x="928" y="29" width="16" height="16" rx="4" fill="#98a4b8" stroke="none"/>
+<text x="953" y="44" fill="#f5f7fd" font-size="18" font-weight="400" text-anchor="start">Leaf score</text>
+<path d="M34 70 L1086 70" fill="none" stroke="#303a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="34" y="108" fill="#f5f7fd" font-size="24" font-weight="700" text-anchor="start">Medium</text>
+<text x="148" y="108" fill="#b4bfd1" font-size="21" font-weight="400" text-anchor="start">One round</text>
+<text x="1085" y="107" fill="#b4bfd1" font-size="18" font-weight="400" text-anchor="end">Two equally likely replies per move</text>
+<path d="M178 190 C221.5 190 221.5 158 265 158" fill="none" stroke="#88cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="265" y="141" width="140" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="335" y="164" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">A = 5</text>
+<path d="M405 158 L461 158" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="477" y="164" fill="#ffbb80" font-size="20" font-weight="400" text-anchor="start">0.50 × 6  +  0.50 × 4</text>
+<path d="M682 158 L860 158" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="861" y="142" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="887" y="164" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">6</text>
+<rect x="937" y="142" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="963" y="164" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">4</text>
+<text x="1005" y="164" fill="#b4bfd1" font-size="17" font-weight="400" text-anchor="start">50 / 50</text>
+<path d="M178 190 C221.5 190 221.5 222 265 222" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="265" y="205" width="140" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="335" y="228" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">B = 4</text>
+<path d="M405 222 L461 222" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="477" y="228" fill="#ffbb80" font-size="20" font-weight="400" text-anchor="start">0.50 × 3  +  0.50 × 5</text>
+<path d="M682 222 L860 222" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="861" y="206" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="887" y="228" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">3</text>
+<rect x="937" y="206" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="963" y="228" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">5</text>
+<text x="1005" y="228" fill="#b4bfd1" font-size="17" font-weight="400" text-anchor="start">50 / 50</text>
+<rect x="34" y="165" width="144" height="50" rx="12" fill="#88cdff" stroke="none"/>
+<text x="106" y="197" fill="#102539" font-size="21" font-weight="700" text-anchor="middle">Pick A · 5</text>
+<path d="M34 267 L1086 267" fill="none" stroke="#303a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="34" y="306" fill="#f5f7fd" font-size="24" font-weight="700" text-anchor="start">Hard</text>
+<text x="112" y="306" fill="#b4bfd1" font-size="21" font-weight="400" text-anchor="start">Two rounds</text>
+<text x="1085" y="305" fill="#b4bfd1" font-size="18" font-weight="400" text-anchor="end">First replies weighted by threat. Final outcomes split 50 / 50.</text>
+<text x="106" y="354" fill="#b4bfd1" font-size="17" font-weight="700" text-anchor="middle">First move</text>
+<text x="316" y="354" fill="#b4bfd1" font-size="17" font-weight="700" text-anchor="middle">Expected score</text>
+<text x="510" y="354" fill="#b4bfd1" font-size="17" font-weight="700" text-anchor="middle">Reply</text>
+<text x="638" y="354" fill="#b4bfd1" font-size="17" font-weight="700" text-anchor="middle">Best next move</text>
+<text x="826" y="354" fill="#b4bfd1" font-size="17" font-weight="700" text-anchor="middle">Move value</text>
+<text x="1015" y="354" fill="#b4bfd1" font-size="17" font-weight="700" text-anchor="middle">Leaves</text>
+<path d="M178 562 C200 562 200 464 222 464" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M410 464 C444 464 444 417 478 417" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="490" y="423" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="start">75%</text>
+<path d="M536 417 L579 417" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="579" y="397" width="118" height="40" rx="9" fill="#243d55" stroke="none"/>
+<text x="638" y="424" fill="#88cdff" font-size="20" font-weight="700" text-anchor="middle">C = 3</text>
+<path d="M697 417 C737 417 737 397 777 397" fill="none" stroke="#88cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="380" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="403" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">C = 3</text>
+<path d="M875 397 L949 397" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="381" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="403" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">2</text>
+<rect x="1020" y="381" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="403" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">4</text>
+<path d="M697 417 C737 417 737 437 777 437" fill="none" stroke="#5c6a80" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="420" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="443" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">D = 1</text>
+<path d="M875 437 L949 437" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="421" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="443" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">0</text>
+<rect x="1020" y="421" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="443" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">2</text>
+<path d="M410 464 C444 464 444 511 478 511" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="490" y="517" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="start">25%</text>
+<path d="M536 511 L579 511" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="579" y="491" width="118" height="40" rx="9" fill="#243d55" stroke="none"/>
+<text x="638" y="518" fill="#88cdff" font-size="20" font-weight="700" text-anchor="middle">D = 7</text>
+<path d="M697 511 C737 511 737 491 777 491" fill="none" stroke="#5c6a80" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="474" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="497" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">C = 4</text>
+<path d="M875 491 L949 491" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="475" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="497" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">3</text>
+<rect x="1020" y="475" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="497" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">5</text>
+<path d="M697 511 C737 511 737 531 777 531" fill="none" stroke="#88cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="514" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="537" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">D = 7</text>
+<path d="M875 531 L949 531" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="515" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="537" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">6</text>
+<rect x="1020" y="515" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="537" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">8</text>
+<rect x="222" y="422" width="188" height="84" rx="15" fill="#402f28" stroke="none"/>
+<text x="316" y="458" fill="#ffbb80" font-size="23" font-weight="700" text-anchor="middle">A = 4</text>
+<text x="316" y="486" fill="#f5f7fd" font-size="17" font-weight="400" text-anchor="middle">0.75 × 3 + 0.25 × 7</text>
+<path d="M178 562 C200 562 200 659 222 659" fill="none" stroke="#88cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M410 659 C444 659 444 612 478 612" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="490" y="618" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="start">75%</text>
+<path d="M536 612 L579 612" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="579" y="592" width="118" height="40" rx="9" fill="#243d55" stroke="none"/>
+<text x="638" y="619" fill="#88cdff" font-size="20" font-weight="700" text-anchor="middle">D = 7</text>
+<path d="M697 612 C737 612 737 592 777 592" fill="none" stroke="#5c6a80" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="575" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="598" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">C = 5</text>
+<path d="M875 592 L949 592" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="576" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="598" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">4</text>
+<rect x="1020" y="576" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="598" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">6</text>
+<path d="M697 612 C737 612 737 632 777 632" fill="none" stroke="#88cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="615" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="638" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">D = 7</text>
+<path d="M875 632 L949 632" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="616" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="638" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">8</text>
+<rect x="1020" y="616" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="638" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">6</text>
+<path d="M410 659 C444 659 444 706 478 706" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="490" y="712" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="start">25%</text>
+<path d="M536 706 L579 706" fill="none" stroke="#ffbb80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="579" y="686" width="118" height="40" rx="9" fill="#243d55" stroke="none"/>
+<text x="638" y="713" fill="#88cdff" font-size="20" font-weight="700" text-anchor="middle">C = 3</text>
+<path d="M697 706 C737 706 737 686 777 686" fill="none" stroke="#88cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="669" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="692" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">C = 3</text>
+<path d="M875 686 L949 686" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="670" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="692" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">4</text>
+<rect x="1020" y="670" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="692" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">2</text>
+<path d="M697 706 C737 706 737 726 777 726" fill="none" stroke="#5c6a80" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="777" y="709" width="98" height="34" rx="17" fill="#402f28" stroke="none"/>
+<text x="826" y="732" fill="#ffbb80" font-size="18" font-weight="700" text-anchor="middle">D = 2</text>
+<path d="M875 726 L949 726" fill="none" stroke="#5c6a80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="949" y="710" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="975" y="732" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">1</text>
+<rect x="1020" y="710" width="52" height="32" rx="7" fill="#303a4c" stroke="none"/>
+<text x="1046" y="732" fill="#f5f7fd" font-size="18" font-weight="700" text-anchor="middle">3</text>
+<rect x="222" y="617" width="188" height="84" rx="15" fill="#402f28" stroke="none"/>
+<text x="316" y="653" fill="#ffbb80" font-size="23" font-weight="700" text-anchor="middle">B = 6</text>
+<text x="316" y="681" fill="#f5f7fd" font-size="17" font-weight="400" text-anchor="middle">0.75 × 7 + 0.25 × 3</text>
+<rect x="34" y="537" width="144" height="50" rx="12" fill="#88cdff" stroke="none"/>
+<text x="106" y="569" fill="#102539" font-size="21" font-weight="700" text-anchor="middle">Pick B · 6</text>
+</g>
+</svg>

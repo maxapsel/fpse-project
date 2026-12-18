@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="286" viewBox="0 0 1120 286" role="img" aria-labelledby="title desc">
+<title id="title">One functor, three slot types</title><desc id="desc">Calling Team_slots.Make produces three distinct types. The roster and bag have six slots each. A move set has four slots.</desc>
+<rect x="0" y="0" width="1120" height="286" rx="18" fill="#f6f6fc"/>
+<rect x="33" y="76" width="312" height="134" rx="14" fill="#171d30"/>
+<text x="189" y="119" fill="#ffffff" font-family="Helvetica Neue, Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle">Team_slots.Make</text>
+<text x="189" y="154" fill="#c3ccde" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="400" text-anchor="middle">Each call creates</text>
+<text x="189" y="181" fill="#c3ccde" font-family="Helvetica Neue, Arial, sans-serif" font-size="21" font-weight="400" text-anchor="middle">a fresh slot type.</text>
+<path d="M345 143H389 M389 56V230" fill="none" stroke="#868ca7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M389 56H431m-9 -7l9 7 -9 7" fill="none" stroke="#868ca7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="458" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="start">Team.Roster.slot</text>
+<rect x="729" y="30" width="51" height="52" rx="9" fill="#ece8ff"/>
+<text x="754" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">1</text>
+<rect x="790" y="30" width="51" height="52" rx="9" fill="#ece8ff"/>
+<text x="815" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">2</text>
+<rect x="851" y="30" width="51" height="52" rx="9" fill="#ece8ff"/>
+<text x="876" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">3</text>
+<rect x="912" y="30" width="51" height="52" rx="9" fill="#ece8ff"/>
+<text x="937" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">4</text>
+<rect x="973" y="30" width="51" height="52" rx="9" fill="#ece8ff"/>
+<text x="998" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">5</text>
+<rect x="1034" y="30" width="51" height="52" rx="9" fill="#ece8ff"/>
+<text x="1059" y="64" fill="#6346d8" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">6</text>
+<path d="M389 143H431m-9 -7l9 7 -9 7" fill="none" stroke="#868ca7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="458" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="start">Team.Bag.slot</text>
+<rect x="729" y="117" width="51" height="52" rx="9" fill="#d7f4ee"/>
+<text x="754" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">1</text>
+<rect x="790" y="117" width="51" height="52" rx="9" fill="#d7f4ee"/>
+<text x="815" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">2</text>
+<rect x="851" y="117" width="51" height="52" rx="9" fill="#d7f4ee"/>
+<text x="876" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">3</text>
+<rect x="912" y="117" width="51" height="52" rx="9" fill="#d7f4ee"/>
+<text x="937" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">4</text>
+<rect x="973" y="117" width="51" height="52" rx="9" fill="#d7f4ee"/>
+<text x="998" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">5</text>
+<rect x="1034" y="117" width="51" height="52" rx="9" fill="#d7f4ee"/>
+<text x="1059" y="151" fill="#006e66" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">6</text>
+<path d="M389 230H431m-9 -7l9 7 -9 7" fill="none" stroke="#868ca7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<text x="458" y="238" fill="#915114" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="start">Types.Moves.slot</text>
+<rect x="729" y="204" width="51" height="52" rx="9" fill="#ffecd3"/>
+<text x="754" y="238" fill="#915114" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">1</text>
+<rect x="790" y="204" width="51" height="52" rx="9" fill="#ffecd3"/>
+<text x="815" y="238" fill="#915114" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">2</text>
+<rect x="851" y="204" width="51" height="52" rx="9" fill="#ffecd3"/>
+<text x="876" y="238" fill="#915114" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">3</text>
+<rect x="912" y="204" width="51" height="52" rx="9" fill="#ffecd3"/>
+<text x="937" y="238" fill="#915114" font-family="Helvetica Neue, Arial, sans-serif" font-size="24" font-weight="600" text-anchor="middle">4</text>
+</svg>
