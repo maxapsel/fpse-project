@@ -15,8 +15,9 @@
   optimizer_test
   setup_test
   game_test
-  save_test)
- (libraries pokelab utils search ounit2))
+  save_test
+  properties_test)
+ (libraries pokelab utils search ounit2 qcheck-core qcheck-ounit))
 
 ; `dune test` runs every suite. BISECT_FILE sends coverage data to _bisect/
 ; (dune sandboxes tests, so they cannot write anywhere else). Coverage is only
@@ -48,4 +49,5 @@
     (run %{exe:optimizer_test.exe})
     (run %{exe:setup_test.exe})
     (run %{exe:game_test.exe})
-    (run %{exe:save_test.exe})))))
+    (run %{exe:save_test.exe})
+    (run %{exe:properties_test.exe})))))
