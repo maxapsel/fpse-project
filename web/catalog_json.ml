@@ -68,8 +68,10 @@ let species_json ~has_art catalog s =
     let name = String.lowercase_ascii s.species_name in
     let number = string_of_int id in
     if has_art (number ^ ".png") then `String number
-    else if String.for_all (function 'a' .. 'z' -> true | _ -> false) name
-            && has_art (name ^ ".png") then `String name
+    else if
+      String.for_all (function 'a' .. 'z' -> true | _ -> false) name
+      && has_art (name ^ ".png")
+    then `String name
     else `Null
   in
   let types = match s.typing with Mono a -> [ a ] | Dual (a, b) -> [ a; b ] in

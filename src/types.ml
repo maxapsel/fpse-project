@@ -44,9 +44,7 @@ type species_id = SpeciesID of int
 type move_id = MoveID of string
 type item_id = ItemID of string
 type trainer_id = TrainerID of string
-
 type move_slot = MoveSlot1 | MoveSlot2 | MoveSlot3 | MoveSlot4
-
 type 'a move_slots = { move1 : 'a; move2 : 'a; move3 : 'a; move4 : 'a }
 
 let move_at (moves : 'a move_slots) ~(slot : move_slot) : 'a =
