@@ -14,7 +14,8 @@
   fraction_test
   optimizer_test
   setup_test
-  game_test)
+  game_test
+  save_test)
  (libraries pokelab utils search ounit2))
 
 ; `dune test` runs every suite. BISECT_FILE sends coverage data to _bisect/
@@ -46,4 +47,5 @@
     (run %{exe:fraction_test.exe})
     (run %{exe:optimizer_test.exe})
     (run %{exe:setup_test.exe})
-    (run %{exe:game_test.exe})))))
+    (run %{exe:game_test.exe})
+    (run %{exe:save_test.exe})))))
