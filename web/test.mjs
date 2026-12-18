@@ -267,6 +267,10 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   assert.equal(won.battle.phase, "player-won");
   const victory = battleView(won, "Blue", {});
   assert.match(victory, /Victory!/);
+  assert.match(victory, /Indigo Plateau · Single battle/);
+  assert.match(battleView(won, "Misty", {}), /Cerulean City · Single battle/);
+  assert.doesNotMatch(battleView(won, "Custom team", {}), /Indigo Plateau/i);
+  assert.doesNotMatch(battleView(duel, "Optimized team", {}), /Indigo Plateau/i);
   assert.match(victory, /You defeated Blue/);
   assert.match(victory, /5 \/ 6 remaining/);
   assert.match(victory, /Charizard used Flamethrower/);
@@ -326,6 +330,17 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   // At 1 HP, Snorlax faints to any of Blue's opening moves.
   const fragile = structuredClone(initial);
   fragile.battle.player.members[0][0] = 1;
+  const lastStand = structuredClone(fragile);
+  lastStand.battle.player.members.slice(1).forEach(member => { member[0] = 0; });
+  const lost = await api("action", { game: lastStand, action: move });
+  assert.equal(lost.battle.phase, "opponent-won");
+  const loss = battleView(lost, "Custom team", {});
+  assert.match(loss, /Defeat<\/h1>/);
+  assert.match(loss, /You lost to Custom team/);
+  assert.match(loss, /0 \/ 6 remaining/);
+  assert.match(loss, /data-action="rematch"/);
+  assert.match(loss, /Battle log/);
+  assert.doesNotMatch(loss, /Indigo Plateau|Your winning team|data-command/i);
   const fainted = await api("action", { game: fragile, action: move });
   assert.equal(fainted.battle.phase, "replace-player");
   await api("save", { game: fainted });

@@ -1,5 +1,5 @@
 import { conditionIcon, typeIcon } from "./emblems.js";
-import { art, escape, item, itemArt, pad, species, titleCase } from './ui.js';
+import { art, escape, item, itemArt, pad, species, titleCase, trainerInfo } from './ui.js';
 
 const conditions = {
   Burn: 'Lose ¹⁄₁₆ max HP per turn.',
@@ -290,15 +290,22 @@ function controls(team, actions, ui, outcome, replacing) {
   <div class="battle-choices${tab === 'fight' ? '' : ' compact'}">${choices}</div>`;
 }
 
-function victoryView(game, teams, opponent) {
-  const { members, active } = teams.player;
+function battleLabel(name) {
+  const { place, role } = trainerInfo({ name });
+  return role === 'Trainer' ? 'Single battle' : place + ' · Single battle';
+}
+
+function resultView(game, teams, opponent) {
+  const won = game.battle.phase === 'player-won';
+  const { members } = teams.player;
+  const winningSide = won ? teams.player : teams.opponent;
   const remaining = members.filter(member => member.hp > 0).length;
-  const winner = members[active - 1];
-  return `<section class="victory" aria-labelledby="victory-title">
-    <div class="victory-copy">
-      <p>Indigo Plateau · Single battle</p>
-      <h1 id="victory-title">Victory!</h1>
-      <h2>You defeated ${escape(opponent)}</h2>
+  const winner = winningSide.members[winningSide.active - 1];
+  return `<section class="battle-result ${won ? 'win' : 'loss'}" aria-labelledby="result-title">
+    <div class="result-copy">
+      <p>${battleLabel(opponent)}</p>
+      <h1 id="result-title">${won ? 'Victory!' : 'Defeat'}</h1>
+      <h2>${won ? 'You defeated' : 'You lost to'} ${escape(opponent)}</h2>
       <ul>
         <li>Turn ${pad(game.battle.round)}</li>
         <li>${escape(titleCase(game.difficulty))}</li>
@@ -309,13 +316,13 @@ function victoryView(game, teams, opponent) {
         <button data-action="setup">New adventure</button>
       </div>
     </div>
-    <div class="victory-art" aria-hidden="true">
+    <div class="result-art" aria-hidden="true">
       <span>✦</span><span>✦</span><span>✦</span>
       ${art(winner.id)}
     </div>
   </section>
-  <section class="winning-team">
-    <h2>Your winning team</h2>
+  <section class="result-team">
+    <h2>${won ? 'Your winning team' : 'Your team'}</h2>
     <ul>${members.map(member => `
       <li class="${member.hp ? '' : 'knocked-out'}">
         ${art(member.id)}
@@ -330,13 +337,13 @@ function victoryView(game, teams, opponent) {
 export function battleView(game, opponentName, ui) {
   const { phase, round, player, opponent } = game.battle;
   const teams = { player: teamView(player), opponent: teamView(opponent) };
-  if (phase === "player-won") return victoryView(game, teams, opponentName);
+  if (phase === "player-won" || phase === "opponent-won") return resultView(game, teams, opponentName);
   const outcome = outcomes[phase];
   const replacing = phase.startsWith('replace-');
   const opponentLabel = opponentName.endsWith(' team') ? opponentName : opponentName + '’s team';
   return `
     <div class="battle-head">
-      <h1><small>INDIGO PLATEAU &nbsp;/&nbsp; SINGLE BATTLE</small>You vs. ${escape(opponentName)}</h1>
+      <h1><small>${battleLabel(opponentName).toUpperCase()}</small>You vs. ${escape(opponentName)}</h1>
       <span class="turn-count">TURN ${pad(round)}</span>
       <span>${escape(titleCase(game.difficulty))}</span>
       ${outcome ? '<button data-action="setup">Exit ↗</button>' : '<button data-action="save">Save &amp; exit &nbsp;↗</button>'}
