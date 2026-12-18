@@ -99,7 +99,13 @@ val load_csv : csv_files -> (t, csv_error list) result
 (** Load a catalog from CSV files. *)
 
 val species : t -> Types.species_id -> species option
-(** Look up a species by its ID. *)
+(** Look up a species by its ID.
+
+    The lookups return [None] only for IDs the catalog has never seen. Every ID
+    a catalog hands out (a species' moves, a trainer's roster and bag) and every
+    ID in a [Team.t] made from it was checked when it was loaded or created, so
+    looking those up always succeeds; the battle engine and optimizer rely on
+    this. *)
 
 val move : t -> Types.move_id -> move option
 (** Look up a move by its ID. *)

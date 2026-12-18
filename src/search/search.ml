@@ -89,20 +89,22 @@ module Make (Model : MODEL) = struct
       (Model.outcomes state ~action)
 
   (* One search to a fixed depth from the root, which is a max node that also
-     remembers which action won. Ties go to the action listed first. Returns
-     [None] if it needs more than [budget] nodes. *)
-  let search actions state ~depth ~budget =
+     remembers which action won. The first action starts as the best, so there
+     always is one; a later action replaces it only if strictly better, so ties
+     go to the action listed first. Returns [None] if it needs more than
+     [budget] nodes. *)
+  let search (first, rest) state ~depth ~budget =
     let start = { remaining = budget - 1; cut_off = false } in
-    fold_until
-      (fun (best, progress) action ->
-        action_value state action ~depth progress
-        |> Option.map (fun (value, progress) ->
-            match best with
-            | Some (_, best_value) when value <= best_value -> (best, progress)
-            | Some _ | None -> (Some (action, value), progress)))
-      (None, start) actions
-    |> Option.map (fun (best, { remaining; cut_off }) ->
-        let action, value = Option.get best in
+    let consider (best, best_value, progress) action =
+      action_value state action ~depth progress
+      |> Option.map (fun (value, progress) ->
+          if value <= best_value then (best, best_value, progress)
+          else (action, value, progress))
+    in
+    Option.bind (action_value state first ~depth start)
+      (fun (value, progress) ->
+        fold_until consider (first, value, progress) rest)
+    |> Option.map (fun (action, value, { remaining; cut_off }) ->
         ( {
             action;
             value;
@@ -130,7 +132,8 @@ module Make (Model : MODEL) = struct
     else
       match Model.legal_actions state with
       | [] -> Error No_legal_action
-      | actions ->
+      | first :: rest ->
+          let actions = (first, rest) in
           let rec deepen best ~cut_off ~last ~before =
             let depth = best.completed_depth + 1 in
             let budget = max_nodes - best.expanded_nodes in
@@ -151,6 +154,8 @@ module Make (Model : MODEL) = struct
                     }
                     ~cut_off ~last:next.expanded_nodes ~before:last
           in
+          (* With an unlimited budget the one-step search cannot run out, so
+             it always gives an answer. *)
           let first, cut_off =
             Option.get (search actions state ~depth:1 ~budget:max_int)
           in
