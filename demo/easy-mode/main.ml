@@ -114,10 +114,30 @@ let describe_skip = function
   | Fast_asleep -> "is fast asleep"
   | User_fainted -> "has fainted"
 
+(* A damaging move does nothing to a type immune to it (Normal moves against a
+   Ghost, for example). The battle then reports no HP change, so say why. *)
+let had_no_effect catalog battle (user : Battle.pokemon_ref) = function
+  | Battle.Struggle_move -> false
+  | Catalog_move id -> (
+      let move = Option.get (Catalog.move catalog id) in
+      match move.kind with
+      | Status_move -> false
+      | Damaging _ ->
+          let defender =
+            Battle.active (Battle.team_for battle (Battle.other_side user.side))
+          in
+          let (TypeMultiplier multiplier) =
+            Catalog.effectiveness ~attacking:move.element
+              ~defending:(Battle.species_of battle defender).typing
+          in
+          multiplier = 0.)
+
 let print_event catalog battle = function
   | Battle.Move_used { user; move } ->
       Printf.printf "%s used %s.\n" (side_name user.side)
-        (used_move_name catalog move)
+        (used_move_name catalog move);
+      if had_no_effect catalog battle user move then
+        print_endline "It had no effect."
   | Battle.Move_missed { user; move } ->
       Printf.printf "%s's %s missed.\n" (side_name user.side)
         (used_move_name catalog move)
