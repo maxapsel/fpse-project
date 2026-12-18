@@ -20,17 +20,17 @@ let make_cases =
 
 let make_tests =
   List.map
-    (fun (name, numerator, denominator, expected) ->
+    (fun (name, num, den, expected) ->
       "make " ^ name >:: fun _ ->
       assert_equal ~printer:option_printer
         (Option.map (fun (n, d) -> fraction n d) expected)
-        (Fraction.make ~numerator ~denominator))
+        (Fraction.make ~num ~den))
     make_cases
 
 let test_parts _ =
   let half = fraction 3 6 in
-  assert_equal ~printer:string_of_int 1 (Fraction.numerator half);
-  assert_equal ~printer:string_of_int 2 (Fraction.denominator half)
+  assert_equal ~printer:string_of_int 1 (Fraction.num half);
+  assert_equal ~printer:string_of_int 2 (Fraction.den half)
 
 let test_of_int _ =
   assert_equal ~printer:option_printer (Some (fraction 4 1)) (Fraction.of_int 4);
@@ -128,7 +128,7 @@ let test_scale_matches_formula _ =
       List.iter
         (fun f ->
           assert_equal ~printer:string_of_int
-            (n * Fraction.numerator f / Fraction.denominator f)
+            (n * Fraction.num f / Fraction.den f)
             (Fraction.scale n f))
         samples)
     (List.init 50 Fun.id)

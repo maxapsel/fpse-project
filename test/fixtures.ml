@@ -60,9 +60,7 @@ let starter_copy ~replacing =
   directory
 
 (* A fraction the test knows is valid. *)
-let fraction numerator denominator =
-  Option.get (Utils.Fraction.make ~numerator ~denominator)
-
+let fraction num den = Option.get (Utils.Fraction.make ~num ~den)
 let get_ok message = function Ok value -> value | Error _ -> failwith message
 
 let catalog =

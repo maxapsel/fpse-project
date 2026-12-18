@@ -1,54 +1,48 @@
-type t = { numerator : int; denominator : int }
+type t = { num : int; den : int }
 
 let rec gcd a b = if b = 0 then a else gcd b (a mod b)
 
-(* Callers guarantee numerator >= 0 and denominator > 0. *)
-let reduce numerator denominator =
-  let divisor = gcd numerator denominator in
-  { numerator = numerator / divisor; denominator = denominator / divisor }
+(* Callers guarantee num >= 0 and den > 0. *)
+let reduce num den =
+  let divisor = gcd num den in
+  { num = num / divisor; den = den / divisor }
 
-let make ~numerator ~denominator =
-  if numerator < 0 || denominator <= 0 then None
-  else Some (reduce numerator denominator)
-
-let of_int n = make ~numerator:n ~denominator:1
-let zero = { numerator = 0; denominator = 1 }
-let one = { numerator = 1; denominator = 1 }
-let numerator fraction = fraction.numerator
-let denominator fraction = fraction.denominator
+let make ~num ~den = if num < 0 || den <= 0 then None else Some (reduce num den)
+let of_int n = make ~num:n ~den:1
+let zero = { num = 0; den = 1 }
+let one = { num = 1; den = 1 }
+let num fraction = fraction.num
+let den fraction = fraction.den
 
 (* a/b + c/d over the least common denominator. *)
 let plus left right =
-  let common = gcd left.denominator right.denominator in
-  let left_factor = right.denominator / common in
-  let right_factor = left.denominator / common in
+  let common = gcd left.den right.den in
+  let left_factor = right.den / common in
+  let right_factor = left.den / common in
   reduce
-    ((left.numerator * left_factor) + (right.numerator * right_factor))
-    (left.denominator * left_factor)
+    ((left.num * left_factor) + (right.num * right_factor))
+    (left.den * left_factor)
 
 (* Cancel across before multiplying so intermediate products stay small. Both
    divisors are positive because every denominator is. *)
 let times left right =
-  let cross_left = gcd left.numerator right.denominator in
-  let cross_right = gcd right.numerator left.denominator in
+  let cross_left = gcd left.num right.den in
+  let cross_right = gcd right.num left.den in
   reduce
-    (left.numerator / cross_left * (right.numerator / cross_right))
-    (left.denominator / cross_right * (right.denominator / cross_left))
+    (left.num / cross_left * (right.num / cross_right))
+    (left.den / cross_right * (right.den / cross_left))
 
 (* Write n = q * d + r. Then n * a / d = q * a + r * a / d, and r * a < d * a,
    so neither product overflows unless the answer itself does. *)
-let scale n { numerator; denominator } =
-  let quotient = n / denominator in
-  let remainder = n mod denominator in
-  (quotient * numerator) + (remainder * numerator / denominator)
+let scale n { num; den } =
+  let quotient = n / den in
+  let remainder = n mod den in
+  (quotient * num) + (remainder * num / den)
 
 let compare left right =
-  Int.compare
-    (left.numerator * right.denominator)
-    (right.numerator * left.denominator)
+  Int.compare (left.num * right.den) (right.num * left.den)
 
 let equal left right = left = right
 
-let to_string { numerator; denominator } =
-  if denominator = 1 then string_of_int numerator
-  else Printf.sprintf "%d/%d" numerator denominator
+let to_string { num; den } =
+  if den = 1 then string_of_int num else Printf.sprintf "%d/%d" num den

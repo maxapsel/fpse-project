@@ -268,7 +268,7 @@ let read_items path =
               let denominator = positive at "denominator" denominator in
               (* Both parts are positive, so [make] cannot fail here. *)
               let fraction =
-                Option.get (Utils.Fraction.make ~numerator ~denominator)
+                Option.get (Utils.Fraction.make ~num:numerator ~den:denominator)
               in
               if Utils.Fraction.compare fraction Utils.Fraction.one > 0 then
                 invalid_field at "numerator"

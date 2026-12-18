@@ -435,9 +435,7 @@ let fraction_property =
   QCheck.Test.make ~name:"fraction arithmetic" ~count:1000 fraction_arbitrary
     (fun (a, b) ->
       let open Utils.Fraction in
-      let lowest f =
-        denominator f > 0 && gcd (numerator f) (denominator f) = 1
-      in
+      let lowest f = den f > 0 && gcd (num f) (den f) = 1 in
       lowest (plus a b)
       && lowest (times a b)
       && equal (plus a b) (plus b a)

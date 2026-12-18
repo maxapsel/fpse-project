@@ -6,10 +6,9 @@
 
 type t
 
-val make : numerator:int -> denominator:int -> t option
-(** [make ~numerator ~denominator] is the fraction [numerator / denominator] in
-    lowest terms, or [None] if [numerator] is negative or [denominator] is not
-    positive. *)
+val make : num:int -> den:int -> t option
+(** [make ~num ~den] is the fraction [num / den] in lowest terms, or [None] if
+    the numerator [num] is negative or the denominator [den] is not positive. *)
 
 val of_int : int -> t option
 (** [of_int n] is [n / 1], or [None] if [n] is negative. *)
@@ -17,10 +16,10 @@ val of_int : int -> t option
 val zero : t
 val one : t
 
-val numerator : t -> int
+val num : t -> int
 (** The numerator in lowest terms. *)
 
-val denominator : t -> int
+val den : t -> int
 (** The denominator in lowest terms, always positive. *)
 
 val plus : t -> t -> t
@@ -31,8 +30,8 @@ val times : t -> t -> t
 
 val scale : int -> t -> int
 (** [scale n fraction] is [n * fraction] rounded down, for a non-negative [n].
-    It does not overflow when [n * numerator] would, as long as the result
-    itself fits in an [int] (always true for a fraction of at most one). *)
+    It does not overflow when [n * num] would, as long as the result itself fits
+    in an [int] (always true for a fraction of at most one). *)
 
 val compare : t -> t -> int
 val equal : t -> t -> bool
