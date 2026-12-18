@@ -1,6 +1,6 @@
 (library
  (name pokelab)
  (modules :standard)
- (libraries yojson utils search dream lwt)
+ (libraries yojson utils search lwt lwt.unix)
  (instrumentation
   (backend bisect_ppx_ng)))
