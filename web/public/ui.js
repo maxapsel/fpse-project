@@ -4,19 +4,8 @@ import { emblem } from "./emblems.js";
 export let catalog;
 let speciesIndex, itemIndex;
 
-// The full CSV uses 999 for a complete refill and fractions for revives.
-function displayItem(entry) {
-  const description = {
-    "max-potion +999 HP": "Restore all HP",
-    "max-ether +999 PP": "Restore all PP for one move",
-    "max-revive Restore 1 HP": "Revive at full HP",
-    "revive Restore 1/2 HP": "Revive at half HP",
-  }[`${entry.id} ${entry.description}`];
-  return description ? { ...entry, description } : entry;
-}
-
 export function setCatalog(data) {
-  catalog = { ...data, items: data.items.map(displayItem) };
+  catalog = data;
   speciesIndex = new Map(data.species.map(entry => [entry.id, entry]));
   itemIndex = new Map(catalog.items.map(entry => [entry.id, entry]));
 }

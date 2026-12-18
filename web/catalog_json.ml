@@ -128,7 +128,31 @@ let species_json ~has_art catalog s =
       ("moves", list (move_json catalog) (Moves.to_list s.moves));
     ]
 
-let item_json ~has_item_art item =
+(* The most HP any species has and the most PP any move has. An item that
+   restores at least that much (the data uses 999) restores everything. *)
+let largest_hp_and_pp catalog =
+  let species = all_species catalog in
+  let largest_hp =
+    List.fold_left
+      (fun most s ->
+        max most
+          (let (HP n) = s.stats.hp in
+           n))
+      0 species
+  in
+  let largest_pp =
+    List.concat_map (fun s -> Moves.to_list s.moves) species
+    |> List.fold_left
+         (fun most id ->
+           let (PP n) = (Option.get (move catalog id)).max_pp in
+           max most n)
+         0
+  in
+  (largest_hp, largest_pp)
+
+let half = Option.get (Utils.Fraction.make ~num:1 ~den:2)
+
+let item_json ~has_item_art ~largest:(largest_hp, largest_pp) item =
   let (ItemID id) = item.item_id in
   let sprite =
     if has_item_art id ".png" then `String (id ^ ".png")
@@ -137,11 +161,21 @@ let item_json ~has_item_art item =
   in
   let description =
     match item.item_effect with
+    | Restore_hp (HP n) when n >= largest_hp -> "Restore all HP"
     | Restore_hp (HP n) -> Printf.sprintf "+%d HP" n
-    | Restore_pp (PP n) -> Printf.sprintf "+%d PP" n
+    | Restore_pp (PP n) when n >= largest_pp -> "Restore all PP for one move"
+    | Restore_pp (PP n) -> Printf.sprintf "+%d PP for one move" n
     | Cure status -> "Cure " ^ ailment status
+    | Revive { fraction_of_max_hp }
+      when Utils.Fraction.equal fraction_of_max_hp Utils.Fraction.one ->
+        "Revive at full HP"
+    | Revive { fraction_of_max_hp }
+      when Utils.Fraction.equal fraction_of_max_hp half ->
+        "Revive at half HP"
     | Revive { fraction_of_max_hp } ->
-        "Restore " ^ Utils.Fraction.to_string fraction_of_max_hp ^ " HP"
+        "Revive with "
+        ^ Utils.Fraction.to_string fraction_of_max_hp
+        ^ " of max HP"
   in
   `Assoc
     [
@@ -164,7 +198,10 @@ let to_json ~has_art ~has_item_art catalog : Yojson.Safe.t =
     [
       ("difficulties", list (fun (name, _) -> `String name) difficulties);
       ("species", list (species_json ~has_art catalog) (all_species catalog));
-      ("items", list (item_json ~has_item_art) (all_items catalog));
+      ( "items",
+        list
+          (item_json ~has_item_art ~largest:(largest_hp_and_pp catalog))
+          (all_items catalog) );
       ("trainers", list (trainer_json catalog) (all_trainers catalog));
     ]
 

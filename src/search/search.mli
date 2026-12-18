@@ -3,7 +3,11 @@
 type depth = Depth of int  (** The depth of the search. *)
 
 type node_budget =
-  | NodeBudget of int  (** The maximum number of nodes to expand. *)
+  | NodeBudget of int
+      (** How many states the deeper searches may visit in total. The one-step
+          search always runs to completion, even past the budget, so there is
+          always an answer: with [NodeBudget 1] the search looks one step ahead
+          and stops. *)
 
 type value = Value of float  (** The value of a state or action. *)
 
