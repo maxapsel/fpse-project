@@ -334,11 +334,14 @@ We then applied the same ideas to code the comments didn't mention:
 <summary><strong>AI usage</strong></summary>
 
 Max and Kadin were the primary contributors to Pokélab. We led the design and
-implementation, wrote and integrated most of the project, and reviewed and
-tested the work throughout. We used Claude Code and Codex as development
-assistants: they helped draft and refine portions of code, generate and improve
-tests, debug and review changes, and prepare documentation and presentation
-materials. We evaluated and adapted AI-assisted work before including it; the
-final technical decisions and responsibility for the project were ours.
+wrote and integrated most of the project, reviewing and testing the work
+throughout. Claude Code helped us write and refine tests, including the QCheck
+properties, and work on parts of the search's iterative deepening and node
+budget, Hard AI, optimizer, terminal demo, packaging and later refactors. Codex
+helped us build parts of the catalog generator, browser features and artwork
+integration, and also assisted with testing, code review, debugging, and the
+presentation diagrams. We reviewed, adapted and tested AI-assisted work before
+including it; the final technical decisions and responsibility for the project
+were ours.
 
 </details>
