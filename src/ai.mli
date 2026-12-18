@@ -28,4 +28,11 @@ val choose :
       and draws nothing ([Rng.return]). It expects the player to attack: 90% of
       the weight goes evenly to the player's moves and 10% to their other
       actions, and their forced replacements are equally likely.
-    - Hard is not implemented yet. *)
+    - Hard looks as many rounds ahead as a budget of [100_000] visited states
+      allows, up to four (one more when it owes a replacement): a busy position
+      usually gets two rounds and an endgame with few options gets more. It
+      expects the player's strongest attacks, weighting each by the share of the
+      AI's active Pokémon's HP it threatens, and it scores a position by
+      {!evaluate} plus [0.1] per unused item (its own minus the player's) and a
+      bonus for the better active matchup. It is deterministic and draws
+      nothing. *)
