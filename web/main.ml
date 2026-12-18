@@ -34,7 +34,7 @@ let saved_view catalog ~preview { Save.game; opponent_name; saved_at_ms } =
     List.find_opt (fun (_, d) -> d = view.difficulty) Catalog_json.difficulties
     |> Game_json.require "That difficulty is unavailable."
   in
-  if not preview then Game_json.view catalog (opponent_name, game)
+  if not preview then Game_json.view (opponent_name, game)
   else
     let (Types.RoundNumber round) = view.battle_view.round_number in
     let roster =
@@ -115,7 +115,7 @@ let () =
     && Sys.file_exists (Filename.concat item_art_dir (id ^ extension))
   in
   let catalog_data = Catalog_json.to_json ~has_art ~has_item_art catalog in
-  let play f body = Lwt.return (Game_json.view catalog (f catalog body)) in
+  let play f body = Lwt.return (Game_json.view (f catalog body)) in
   Dream.run ~interface:"127.0.0.1" ~port:(int_of_string (env "PORT" "8080"))
   @@ Dream.router
        [

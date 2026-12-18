@@ -27,6 +27,14 @@ val start : Catalog.t -> Setup.t -> seed:Rng.seed -> (t, start_error) result
 val view : t -> game_view
 (** Return a view of the game's current state. *)
 
+val legal_actions : t -> Battle.action list
+(** The player's legal actions this round, in a stable order, or [] when the
+    player owes no action (a replacement is due or the battle is over). *)
+
+val legal_replacements : t -> Team.Roster.slot list
+(** The player's legal replacements, in a stable order, or [] when the player
+    owes none. *)
+
 val submit : t -> player_action:Battle.action -> (t, action_error) result
 (** Submit a player action to the game. *)
 

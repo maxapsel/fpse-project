@@ -68,13 +68,10 @@ let decode catalog data =
 let encode (name, game) =
   `Assoc (("opponentName", `String name) :: to_assoc (Game.to_json game))
 
-(* Game.t keeps Battle.t private. Recover it through the public codec, so
-   the engine itself supplies and validates all commands, including targets. *)
-let commands catalog data =
-  let battle =
-    Battle.of_json catalog (member "battle" data)
-    |> require "Invalid battle state."
-  in
+(* The player's commands, each with the step it plays. The engine supplies
+   every legal choice, including item targets, so the browser can only send one
+   of these. *)
+let commands game =
   let slot kind n = [ ("type", `String kind); ("slot", `Int n) ] in
   let roster = Team.Roster.to_int in
   let action (a : Battle.action) =
@@ -100,13 +97,12 @@ let commands catalog data =
   let replace s =
     (`Assoc (slot "replace" (roster s)), Game.replace ~replacement_slot:s)
   in
-  List.map action (Battle.legal_actions battle ~side:Player)
-  @ List.map replace (Battle.legal_replacements battle ~side:Player)
+  List.map action (Game.legal_actions game)
+  @ List.map replace (Game.legal_replacements game)
 
-let view catalog session =
-  let data = encode session in
-  let actions = List.map fst (commands catalog data) in
-  `Assoc (("actions", `List actions) :: to_assoc data)
+let view ((_, game) as session) =
+  let actions = List.map fst (commands game) in
+  `Assoc (("actions", `List actions) :: to_assoc (encode session))
 
 let act catalog body =
   let data = member "game" body in
@@ -115,7 +111,7 @@ let act catalog body =
   let _, play =
     List.find_opt
       (fun (command, _) -> Yojson.Safe.equal command action)
-      (commands catalog data)
+      (commands game)
     |> require "That action is not available."
   in
   match play game with

@@ -193,26 +193,16 @@ let battle_property =
 
 (* Games and saves *)
 
-(* The battle inside a game, read from its save. *)
-let battle_in game =
-  match Game.to_json game with
-  | `Assoc fields ->
-      Option.get (Battle.of_json catalog (List.assoc "battle" fields))
-  | _ -> failwith "a game saves as a JSON object"
-
 (* One step of play with a random legal choice for the player. *)
 let play_step rng game =
-  let battle = battle_in game in
   let result =
-    match (Battle.view battle).phase with
+    match (Game.view game).battle_view.phase with
     | Finished _ | Replacing Opponent_replacement -> Ok game
     | Choosing_actions ->
-        Game.submit game
-          ~player_action:(pick rng (Battle.legal_actions battle ~side:Player))
+        Game.submit game ~player_action:(pick rng (Game.legal_actions game))
     | Replacing (Player_replacement | Both_replacements) ->
         Game.replace game
-          ~replacement_slot:
-            (pick rng (Battle.legal_replacements battle ~side:Player))
+          ~replacement_slot:(pick rng (Game.legal_replacements game))
   in
   match result with Ok game -> game | Error _ -> fail "a legal choice failed"
 

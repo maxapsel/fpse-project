@@ -39,6 +39,11 @@ let view game =
     history = List.rev game.rev_history;
   }
 
+let legal_actions game = Battle.legal_actions game.battle ~side:Types.Player
+
+let legal_replacements game =
+  Battle.legal_replacements game.battle ~side:Types.Player
+
 let ( let* ) = Result.bind
 let no_choice = Ai_selection_failed (Ai.Search_failed Search.No_legal_action)
 

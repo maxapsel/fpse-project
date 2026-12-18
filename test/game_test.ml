@@ -126,6 +126,33 @@ let test_player_replacement _ =
          | _ -> false)
        (history game))
 
+(* The player's choices come from the game itself: moves and switches while
+   choosing, only healthy benched Pokémon while replacing, and nothing once the
+   battle is over. Every listed action is accepted. *)
+let test_legal_choices _ =
+  let game = start () in
+  let actions = Game.legal_actions game in
+  assert_bool "moves are offered" (List.mem (attack game) actions);
+  assert_equal [] (Game.legal_replacements game);
+  List.iter
+    (fun player_action ->
+      assert_bool "a listed action is accepted"
+        (Result.is_ok (Game.submit game ~player_action)))
+    actions;
+  let game = play_until player_owes_replacement game in
+  assert_equal [] (Game.legal_actions game);
+  let slots = Game.legal_replacements game in
+  assert_bool "the first healthy benched Pokémon is offered"
+    (List.exists (Team.Roster.equal_slot (first_benched game)) slots);
+  assert_bool "the fainted active Pokémon is not offered"
+    (not
+       (List.exists
+          (Team.Roster.equal_slot (battle_view game).player_team.active_pokemon)
+          slots));
+  let game = play_until finished game in
+  assert_equal [] (Game.legal_actions game);
+  assert_equal [] (Game.legal_replacements game)
+
 let test_replace_when_not_owed _ =
   let game = start () in
   expect_error "a replacement mid-round" "Wrong_phase"
@@ -250,6 +277,7 @@ let tests =
          "new game" >:: test_new_game;
          "round" >:: test_round;
          "player replacement" >:: test_player_replacement;
+         "legal choices" >:: test_legal_choices;
          "replace when not owed" >:: test_replace_when_not_owed;
          "opponent replaces itself" >:: test_opponent_replaces_itself;
          "finished round trip" >:: test_finished_round_trip;
