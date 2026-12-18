@@ -170,7 +170,7 @@ let to_json ~has_art ~has_item_art catalog : Yojson.Safe.t =
 
 let recommendation_json (rec_team : Optimizer.recommendation) =
   let open Optimizer in
-  let contribution { factor; points = Score n; explanation } =
+  let contribution { factor; points; explanation } =
     let name =
       match factor with
       | Offensive_coverage -> "Offensive coverage"
@@ -183,11 +183,11 @@ let recommendation_json (rec_team : Optimizer.recommendation) =
     `Assoc
       [
         ("factor", `String name);
-        ("points", `Float n);
+        ("points", `Float points);
         ("explanation", `String explanation);
       ]
   in
-  let { total = Score total; contributions } = rec_team.assessment in
+  let { total; contributions } = rec_team.assessment in
   `Assoc
     (("score", `Float total)
     :: ("contributions", list contribution contributions)

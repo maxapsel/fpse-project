@@ -1,6 +1,5 @@
 type candidate_pool = All_species | Only_species of Types.species_id list
 type beam_width = BeamWidth of int
-type score = Score of float
 
 type factor =
   | Offensive_coverage
@@ -10,8 +9,8 @@ type factor =
   | Role_diversity
   | Item_utility
 
-type contribution = { factor : factor; points : score; explanation : string }
-type assessment = { total : score; contributions : contribution list }
+type contribution = { factor : factor; points : float; explanation : string }
+type assessment = { total : float; contributions : contribution list }
 type recommendation = { team : Team.t; assessment : assessment }
 
 type error =
@@ -103,9 +102,7 @@ let build_matchups foes candidates =
     foes
 
 let explain factor points format =
-  Printf.ksprintf
-    (fun explanation -> { factor; points = Score points; explanation })
-    format
+  Printf.ksprintf (fun explanation -> { factor; points; explanation }) format
 
 let score_coverage matchups roster =
   let coverage select =
@@ -204,8 +201,8 @@ let prepare catalog ~against candidates =
         score_bag catalog ailments bag;
       ]
     in
-    let sum total { points = Score n; _ } = total +. n in
-    { total = Score (List.fold_left sum 0. contributions); contributions }
+    let sum total { points; _ } = total +. points in
+    { total = List.fold_left sum 0. contributions; contributions }
   in
   (assess, bag, matchups)
 
@@ -295,7 +292,7 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
               List.concat_map expand beam
               |> List.sort_uniq compare
               |> List.map (fun roster -> (roster, (assess roster bag).total))
-              |> List.stable_sort (fun (_, a) (_, b) -> compare b a)
+              |> List.stable_sort (fun (_, a) (_, b) -> Float.compare b a)
               |> List.map fst
             in
             if n + 1 = Team.Roster.size then distinct_teams ranked

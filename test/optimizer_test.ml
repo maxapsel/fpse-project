@@ -27,8 +27,7 @@ let rosters recommendations =
     recommendations
 
 let total (recommendation : Optimizer.recommendation) =
-  let (Optimizer.Score score) = recommendation.assessment.total in
-  score
+  recommendation.assessment.total
 
 (* How many members of [a] are not in [b]. *)
 let changes a b = List.length (List.filter (fun id -> not (List.mem id b)) a)

@@ -5,9 +5,6 @@ type candidate_pool =
 
 type beam_width = BeamWidth of int  (** The width of the beam search. *)
 
-type score =
-  | Score of float  (** The score of a team or individual contribution. *)
-
 type factor =
   | Offensive_coverage
   | Defensive_coverage
@@ -18,11 +15,13 @@ type factor =
       (** The factors that contribute to the score of a team or individual
           contribution. *)
 
-type contribution = { factor : factor; points : score; explanation : string }
-(** A contribution to the score of a team or individual contribution. *)
+type contribution = { factor : factor; points : float; explanation : string }
+(** What one factor adds to a team's score: [points] is negative for a penalty,
+    and [explanation] says why in words. *)
 
-type assessment = { total : score; contributions : contribution list }
-(** The assessment of a team or individual contribution. *)
+type assessment = { total : float; contributions : contribution list }
+(** A team's score: [total] is the sum of its contributions' points, and a
+    higher total is a better team. *)
 
 type recommendation = { team : Team.t; assessment : assessment }
 (** A recommended team based on the assessment. *)

@@ -405,9 +405,7 @@ let optimizer_property =
             fail "the same team is recommended twice";
           let totals =
             List.map
-              (fun (r : Optimizer.recommendation) ->
-                let (Score total) = r.assessment.total in
-                total)
+              (fun (r : Optimizer.recommendation) -> r.assessment.total)
               recommendations
           in
           if List.exists (fun total -> total > List.hd totals) totals then
