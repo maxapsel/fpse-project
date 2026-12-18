@@ -1,46 +1,69 @@
+(** Fixed-size collections of slots: a team's roster, its item bag and a
+    Pokémon's move set all share one implementation, so no code outside this
+    module spells out its slots one by one. *)
+
 module type S = sig
   type slot
+  (** A position in the collection. Slots are abstract, so code outside can only
+      get one from [first], [all] or a range-checked [of_int]. *)
+
   type 'a t
+  (** One value per slot. Updates return a new collection. *)
 
   val size : int
-  (** The number of slots in the team. *)
+  (** The number of slots. *)
 
   val first : slot
-  (** The first slot in the team. *)
+  (** The first slot. *)
 
   val all : slot list
-  (** A list of all slots in the team. *)
+  (** Every slot, in order. *)
 
   val of_int : int -> slot option
-  (** Convert an integer to a slot, if it is a valid slot. *)
+  (** The slot numbered [n], counting from 1, or [None] if [n] is not between 1
+      and [size]. *)
 
   val to_int : slot -> int
-  (** Convert a slot to an integer. *)
+  (** The slot's number, counting from 1. *)
 
   val equal_slot : slot -> slot -> bool
-  (** Check if two slots are equal. *)
+  (** Whether two slots are the same. *)
 
   val init : (slot -> 'a) -> 'a t
-  (** Initialize a team with a function that maps each slot to a value. *)
+  (** A collection with [f slot] in each slot, computed in slot order. *)
 
   val of_list : 'a list -> 'a t option
-  (** Initialize a team from a list of values. *)
+  (** A collection from exactly [size] values in slot order, or [None]. *)
 
   val to_list : 'a t -> 'a list
-  (** Convert a team to a list of values. *)
+  (** The values in slot order. *)
 
   val get : 'a t -> slot:slot -> 'a
-  (** Get the value at a specific slot. *)
+  (** The value in a slot. *)
 
   val set : 'a t -> slot:slot -> 'a -> 'a t
-  (** Set the value at a specific slot. *)
+  (** A copy with one slot's value replaced. *)
 
   val map : ('a -> 'b) -> 'a t -> 'b t
-  (** Map a function over all values in the team. *)
+  (** Apply a function to every value. *)
 
   val fold_left : ('b -> 'a -> 'b) -> 'b -> 'a t -> 'b
-  (** Fold over all values in the team, from left to right. *)
+  (** Fold over the values in slot order. *)
 end
 
+(** Builds a collection of [Size.size] slots. Each application makes new
+    abstract types, so slots of different collections cannot be mixed up. *)
+module Make
+    (Size : sig
+      val size : int
+    end)
+    () : S
+
 module Roster : S
+(** The six Pokémon in a team. *)
+
 module Bag : S
+(** The six items in a team's bag. *)
+
+module Moves : S
+(** The four moves in a Pokémon's move set. *)

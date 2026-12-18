@@ -6,7 +6,7 @@ type combatant = {
   current_hp : Types.hp;
   maximum_hp : Types.hp;
   condition : condition;
-  moves : move_state Types.move_slots;
+  moves : move_state Types.Moves.t;
 }
 
 type bag_entry = Available of Types.item_id | Used of Types.item_id
@@ -43,11 +43,11 @@ type item_target =
   | Pokemon_target of Team.Roster.slot
   | Move_target of {
       pokemon_slot : Team.Roster.slot;
-      move_slot : Types.move_slot;
+      move_slot : Types.Moves.slot;
     }
 
 type action =
-  | Use_move of Types.move_slot
+  | Use_move of Types.Moves.slot
   | Switch_to of Team.Roster.slot
   | Use_item of { bag_slot : Team.Bag.slot; target : item_target }
   | Use_struggle
@@ -89,20 +89,11 @@ let create catalog ~player ~opponent =
     let member slot =
       let species_id = Team.member team ~slot in
       let species = Option.get (Catalog.species catalog species_id) in
-      let move slot =
-        let move_id = Types.move_at species.moves ~slot in
+      let move move_id =
         let move = Option.get (Catalog.move catalog move_id) in
         { move_id; remaining_pp = move.max_pp }
       in
-      let moves =
-        Types.
-          {
-            move1 = move Types.MoveSlot1;
-            move2 = move Types.MoveSlot2;
-            move3 = move Types.MoveSlot3;
-            move4 = move Types.MoveSlot4;
-          }
-      in
+      let moves = Types.Moves.map move species.moves in
       let maximum_hp = species.stats.hp in
       {
         species_id;
@@ -159,7 +150,6 @@ let update_active battle side update =
     (with_member team team.active_pokemon (update (active team)))
 
 let fainted combatant = combatant.current_hp = Types.HP 0
-let move_slots = Types.[ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
 
 let bench team =
   Team.Roster.all
@@ -168,19 +158,12 @@ let bench team =
       && not (fainted (Team.Roster.get team.members ~slot)))
 
 let catalog_move battle pokemon slot =
-  let state = Types.move_at pokemon.moves ~slot in
+  let state = Types.Moves.get pokemon.moves ~slot in
   Option.get (Catalog.move battle.catalog state.move_id)
 
 let with_pp pokemon slot remaining_pp =
-  let move = { (Types.move_at pokemon.moves ~slot) with remaining_pp } in
-  let moves =
-    match slot with
-    | Types.MoveSlot1 -> { pokemon.moves with move1 = move }
-    | Types.MoveSlot2 -> { pokemon.moves with move2 = move }
-    | Types.MoveSlot3 -> { pokemon.moves with move3 = move }
-    | Types.MoveSlot4 -> { pokemon.moves with move4 = move }
-  in
-  { pokemon with moves }
+  let move = { (Types.Moves.get pokemon.moves ~slot) with remaining_pp } in
+  { pokemon with moves = Types.Moves.set pokemon.moves ~slot move }
 
 let ailment_of_condition condition =
   Option.map Types.ailment_of_status condition
@@ -222,7 +205,7 @@ let item_update battle team item_effect target =
         Some { pokemon with current_hp = Types.HP hp }
     | Restore_pp (Types.PP amount), Move_target { move_slot; _ } ->
         let (Types.PP current) =
-          (Types.move_at pokemon.moves ~slot:move_slot).remaining_pp
+          (Types.Moves.get pokemon.moves ~slot:move_slot).remaining_pp
         in
         let (Types.PP maximum) =
           (catalog_move battle pokemon move_slot).max_pp
@@ -248,7 +231,7 @@ let legal_items battle team =
                 | Catalog.Restore_pp _ ->
                     List.map
                       (fun move_slot -> Move_target { pokemon_slot; move_slot })
-                      move_slots
+                      Types.Moves.all
                 | _ -> [ Pokemon_target pokemon_slot ]
               in
               List.filter_map
@@ -265,10 +248,10 @@ let legal_actions battle ~side =
       let team = team_for battle side in
       let pokemon = active team in
       let moves =
-        move_slots
+        Types.Moves.all
         |> List.filter_map (fun slot ->
             let { remaining_pp = Types.PP pp; _ } =
-              Types.move_at pokemon.moves ~slot
+              Types.Moves.get pokemon.moves ~slot
             in
             if pp > 0 then Some (Use_move slot) else None)
       in
@@ -326,7 +309,7 @@ let order_key battle side action =
   { category; priority; speed = (Types.Speed speed, quarter_units) }
 
 let spend_pp pokemon slot =
-  let (Types.PP pp) = (Types.move_at pokemon.moves ~slot).remaining_pp in
+  let (Types.PP pp) = (Types.Moves.get pokemon.moves ~slot).remaining_pp in
   with_pp pokemon slot (Types.PP (pp - 1))
 
 let damage (attacker : Catalog.species) (defender : Catalog.species)
@@ -712,9 +695,7 @@ let slot_codec to_int of_int =
 
 let team_slot_json, team_slot = slot_codec Team.Roster.to_int Team.Roster.of_int
 let bag_slot_json, bag_slot = slot_codec Team.Bag.to_int Team.Bag.of_int
-
-let move_slot_json, move_slot =
-  codec (List.mapi (fun i slot -> (slot, `Int (i + 1))) move_slots)
+let move_slot_json, move_slot = slot_codec Types.Moves.to_int Types.Moves.of_int
 
 let side_json, side =
   codec Types.[ (Player, `String "player"); (Opponent, `String "opponent") ]
@@ -767,11 +748,15 @@ let to_json battle : Yojson.Safe.t =
       let p = pokemon slot in
       let (Types.HP hp) = p.current_hp in
       let pp slot =
-        let (Types.PP n) = (Types.move_at p.moves ~slot).remaining_pp in
+        let (Types.PP n) = (Types.Moves.get p.moves ~slot).remaining_pp in
         `Int n
       in
       `List
-        [ `Int hp; condition_json p.condition; `List (List.map pp move_slots) ]
+        [
+          `Int hp;
+          condition_json p.condition;
+          `List (List.map pp Types.Moves.all);
+        ]
     in
     `Assoc
       [
@@ -809,18 +794,19 @@ let of_json catalog json =
     in
     let restore_member slot =
       match Team.Roster.get saved ~slot with
-      | `List [ `Int hp; status; `List pps ] when List.length pps = 4 ->
+      | `List [ `Int hp; status; `List pps ]
+        when List.length pps = Types.Moves.size ->
           let pokemon = Team.Roster.get team.members ~slot in
           if hp < 0 || Types.HP hp > pokemon.maximum_hp then raise Invalid_save;
           let pp p slot = function
             | `Int n
               when n >= 0
-                   && Types.PP n <= (Types.move_at p.moves ~slot).remaining_pp
+                   && Types.PP n <= (Types.Moves.get p.moves ~slot).remaining_pp
               ->
                 with_pp p slot (Types.PP n)
             | _ -> raise Invalid_save
           in
-          let pokemon = List.fold_left2 pp pokemon move_slots pps in
+          let pokemon = List.fold_left2 pp pokemon Types.Moves.all pps in
           {
             pokemon with
             current_hp = Types.HP hp;
@@ -931,10 +917,8 @@ let event_of_json battle json =
     | `Null -> Struggle_move
     | `String id
       when List.exists
-             (fun slot ->
-               (Types.move_at (member user).moves ~slot).move_id
-               = Types.MoveID id)
-             move_slots ->
+             (fun move -> move.move_id = Types.MoveID id)
+             (Types.Moves.to_list (member user).moves) ->
         Catalog_move (Types.MoveID id)
     | _ -> raise Invalid_save
   in

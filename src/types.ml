@@ -44,15 +44,8 @@ type species_id = SpeciesID of int
 type move_id = MoveID of string
 type item_id = ItemID of string
 type trainer_id = TrainerID of string
-type move_slot = MoveSlot1 | MoveSlot2 | MoveSlot3 | MoveSlot4
-type 'a move_slots = { move1 : 'a; move2 : 'a; move3 : 'a; move4 : 'a }
 
-let move_at (moves : 'a move_slots) ~(slot : move_slot) : 'a =
-  match slot with
-  | MoveSlot1 -> moves.move1
-  | MoveSlot2 -> moves.move2
-  | MoveSlot3 -> moves.move3
-  | MoveSlot4 -> moves.move4
+module Moves = Team_slots.Moves
 
 type hp = HP of int
 type pp = PP of int

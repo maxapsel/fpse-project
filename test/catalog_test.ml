@@ -29,13 +29,13 @@ let test_species _ =
       assert_equal (HP 95) pikachu.stats.hp;
       assert_equal (Speed 95) pikachu.stats.speed;
       assert_equal
-        {
-          move1 = MoveID "thunderbolt";
-          move2 = MoveID "thunder-wave";
-          move3 = MoveID "quick-attack";
-          move4 = MoveID "body-slam";
-        }
-        pikachu.moves
+        [
+          MoveID "thunderbolt";
+          MoveID "thunder-wave";
+          MoveID "quick-attack";
+          MoveID "body-slam";
+        ]
+        (Moves.to_list pikachu.moves)
 
 let test_dual_typing _ =
   let venusaur = Option.get (Catalog.species catalog (SpeciesID 3)) in

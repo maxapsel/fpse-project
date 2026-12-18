@@ -54,17 +54,8 @@ type move_id = MoveID of string
 type item_id = ItemID of string
 type trainer_id = TrainerID of string
 
-type move_slot =
-  | MoveSlot1
-  | MoveSlot2
-  | MoveSlot3
-  | MoveSlot4  (** The four slots in a Pokémon's move set. *)
-
-type 'a move_slots = { move1 : 'a; move2 : 'a; move3 : 'a; move4 : 'a }
-(** A record of four slots for the four moves in a Pokémon's move set. *)
-
-val move_at : 'a move_slots -> slot:move_slot -> 'a
-(** Read a value from a move slot. *)
+module Moves = Team_slots.Moves
+(** The four slots of a Pokémon's move set. *)
 
 type hp = HP of int  (** The current HP of a Pokémon. *)
 type pp = PP of int  (** The PP of a move. *)

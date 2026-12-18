@@ -29,12 +29,10 @@ let history game = (Game.view game).history
 let attack game =
   let pokemon = Battle.active (battle_view game).player_team in
   let has_pp slot =
-    let { Battle.remaining_pp = PP pp; _ } =
-      Types.move_at pokemon.moves ~slot
-    in
+    let { Battle.remaining_pp = PP pp; _ } = Moves.get pokemon.moves ~slot in
     pp > 0
   in
-  match List.find_opt has_pp [ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ] with
+  match List.find_opt has_pp Moves.all with
   | Some slot -> Battle.Use_move slot
   | None -> Use_struggle
 

@@ -15,7 +15,7 @@ type csv_error =
   | Invalid_header of { path : csv_path; column : string }
   | Invalid_row of { at : csv_location; reason : string }
   | Missing_species of Types.species_id
-  | Missing_move_slot of { species : Types.species_id; slot : Types.move_slot }
+  | Missing_move_slot of { species : Types.species_id; slot : Types.Moves.slot }
 
 type damage_class = Physical | Special
 type move_power = MovePower of int
@@ -64,7 +64,7 @@ type species = {
   species_name : string;
   typing : Types.elemental_typing;
   stats : Types.stats;
-  moves : Types.move_id Types.move_slots;
+  moves : Types.move_id Types.Moves.t;
 }
 
 type trainer = {
@@ -337,13 +337,10 @@ let read_move_slots path species moves =
         let species_id = Types.SpeciesID (positive at "species_id" id) in
         if not (List.mem_assoc species_id species) then
           raise (Csv_error (Missing_species species_id));
-        let slot : Types.move_slot =
-          match slot with
-          | "1" -> MoveSlot1
-          | "2" -> MoveSlot2
-          | "3" -> MoveSlot3
-          | "4" -> MoveSlot4
-          | _ -> invalid_field at "slot" "expected a move slot from 1 to 4"
+        let slot =
+          match Option.bind (int_of_string_opt slot) Types.Moves.of_int with
+          | Some slot -> Types.Moves.to_int slot
+          | None -> invalid_field at "slot" "expected a move slot from 1 to 4"
         in
         let move_id = Types.MoveID move_id in
         if not (List.mem_assoc move_id moves) then
@@ -398,24 +395,24 @@ let load_csv (files : csv_files) : (t, csv_error list) result =
     in
     let complete_species (species_id, (species_name, typing, stats)) =
       let get_move slot =
-        match List.assoc_opt (species_id, slot) move_slots with
+        match
+          List.assoc_opt (species_id, Types.Moves.to_int slot) move_slots
+        with
         | Some entry -> entry
         | None ->
             raise (Csv_error (Missing_move_slot { species = species_id; slot }))
       in
-      let _, move1 = get_move Types.MoveSlot1 in
-      let at2, move2 = get_move Types.MoveSlot2 in
-      let at3, move3 = get_move Types.MoveSlot3 in
-      let at4, move4 = get_move Types.MoveSlot4 in
-      let check_distinct at move earlier =
-        if List.mem move earlier then invalid_field at "move_id" "repeated move"
+      let entries = Types.Moves.init get_move in
+      (* Each move must differ from the ones in earlier slots. *)
+      let _ : Types.move_id list =
+        Types.Moves.fold_left
+          (fun earlier (at, move) ->
+            if List.mem move earlier then
+              invalid_field at "move_id" "repeated move";
+            move :: earlier)
+          [] entries
       in
-      check_distinct at2 move2 [ move1 ];
-      check_distinct at3 move3 [ move1; move2 ];
-      check_distinct at4 move4 [ move1; move2; move3 ];
-      let moves : Types.move_id Types.move_slots =
-        { move1; move2; move3; move4 }
-      in
+      let moves = Types.Moves.map snd entries in
       (species_id, { species_id; species_name; typing; stats; moves })
     in
     let species_by_id = List.map complete_species species in

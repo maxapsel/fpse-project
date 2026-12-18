@@ -24,11 +24,10 @@ let count p xs = List.length (List.filter p xs)
 
 let lookup catalog id =
   let pokemon = Option.get (Catalog.species catalog id) in
-  let { Types.move1; move2; move3; move4 } = pokemon.moves in
   let moves =
     List.map
       (fun id -> Option.get (Catalog.move catalog id))
-      [ move1; move2; move3; move4 ]
+      (Types.Moves.to_list pokemon.moves)
   in
   (pokemon, moves)
 

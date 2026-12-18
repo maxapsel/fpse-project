@@ -75,6 +75,7 @@ let catalog_with ~replacing =
 (* Slot numbers in tests use the same 1-based numbering as the UI. *)
 let team_slot n = Option.get (Team.Roster.of_int n)
 let bag_slot n = Option.get (Team.Bag.of_int n)
+let move_slot n = Option.get (Moves.of_int n)
 
 let roster ids =
   List.map (fun id -> SpeciesID id) ids |> Team.Roster.of_list |> Option.get
@@ -132,12 +133,7 @@ let string_of_team_slot slot =
   Printf.sprintf "TeamSlot%d" (Team.Roster.to_int slot)
 
 let string_of_bag_slot slot = Printf.sprintf "BagSlot%d" (Team.Bag.to_int slot)
-
-let string_of_move_slot = function
-  | MoveSlot1 -> "MoveSlot1"
-  | MoveSlot2 -> "MoveSlot2"
-  | MoveSlot3 -> "MoveSlot3"
-  | MoveSlot4 -> "MoveSlot4"
+let string_of_move_slot slot = Printf.sprintf "MoveSlot%d" (Moves.to_int slot)
 
 let string_of_status (to_string : 'sleep -> string) : 'sleep status -> string =
   function

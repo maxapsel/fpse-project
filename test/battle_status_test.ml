@@ -13,7 +13,7 @@ let hp pokemon =
   let (HP hp) = pokemon.current_hp in
   hp
 
-let pp pokemon slot = (move_at pokemon.moves ~slot).remaining_pp
+let pp pokemon slot = (Moves.get pokemon.moves ~slot).remaining_pp
 
 let chance predicate outcomes =
   List.fold_left
@@ -83,17 +83,17 @@ let skipped pokemon reason = Action_skipped { pokemon; reason }
 
 let test_sleep catalog =
   let battle = battle catalog 3 9 in
-  let sleep = Use_move MoveSlot2 in
+  let sleep = Use_move (move_slot 2) in
   check "status moves with PP are legal"
     (List.mem sleep (legal_actions battle ~side:Player));
   let outcomes = execute battle Player sleep in
-  let initial_pp = pp (active_on battle Player) MoveSlot2 in
+  let initial_pp = pp (active_on battle Player) (move_slot 2) in
   let (PP initial) = initial_pp in
   check "status moves spend PP on both hit and miss"
     (close 1.
        (chance
           (fun (after, _) ->
-            pp (active_on after Player) MoveSlot2 = PP (initial - 1))
+            pp (active_on after Player) (move_slot 2) = PP (initial - 1))
           outcomes));
   List.iter
     (fun remaining_turns ->
@@ -113,11 +113,11 @@ let test_sleep catalog =
     (close 0.75
        (chance
           (fun result -> List.mem (skipped foe Fast_asleep) result.events)
-          (round battle sleep (Use_move MoveSlot4))))
+          (round battle sleep (Use_move (move_slot 4)))))
 
 let test_move_effects catalog =
   let before = battle catalog 6 9 in
-  let ember = Use_move MoveSlot1 in
+  let ember = Use_move (move_slot 1) in
   check "Ember applies its secondary burn chance after dealing damage"
     (close 0.1
        (chance
@@ -133,7 +133,7 @@ let test_move_effects catalog =
           (fun (after, _) ->
             (active_on after Opponent).condition = Some Poisoned)
           (execute poisoned Player ember)));
-  let wave = execute (battle catalog 25 54) Player (Use_move MoveSlot2) in
+  let wave = execute (battle catalog 25 54) Player (Use_move (move_slot 2)) in
   check "Thunder Wave can paralyze a Ground target on an accurate hit"
     (close 0.9
        (chance
@@ -141,7 +141,7 @@ let test_move_effects catalog =
             (active_on after Opponent).condition = Some Paralysis)
           wave));
   let before = battle catalog 25 94 in
-  let slam = execute before Player (Use_move MoveSlot4) in
+  let slam = execute before Player (Use_move (move_slot 4)) in
   check "Ghost immunity blocks Body Slam damage and secondary paralysis"
     (close 1.
        (chance
@@ -151,7 +151,7 @@ let test_move_effects catalog =
 
 let test_move_attempts catalog =
   let before = battle catalog 6 9 in
-  let slot = MoveSlot3 in
+  let slot = move_slot 3 in
   let action = Use_move slot in
   let starting_pp = pp (active_on before Player) slot in
   let sleep = Some (Sleep Sleep2) in
@@ -200,8 +200,8 @@ let test_move_attempts catalog =
 
 let test_modifiers catalog =
   let before = battle catalog 6 9 in
-  let action = Use_move MoveSlot3 in
-  let reply = Use_move MoveSlot4 in
+  let action = Use_move (move_slot 3) in
+  let reply = Use_move (move_slot 4) in
   let order battle =
     compare (order_key battle Player action) (order_key battle Opponent reply)
   in

@@ -98,12 +98,12 @@ let check_state ~before battle =
             fail "a maximum HP changed";
           List.iter
             (fun slot ->
-              let (PP pp) = (Types.move_at pokemon.moves ~slot).remaining_pp in
+              let (PP pp) = (Moves.get pokemon.moves ~slot).remaining_pp in
               let (PP max_pp) =
                 (Battle.catalog_move battle pokemon slot).max_pp
               in
               if pp < 0 || pp > max_pp then fail "PP %d out of 0..%d" pp max_pp)
-            [ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ])
+            Moves.all)
         (members before side) (members battle side);
       if available_items battle side > available_items before side then
         fail "a used item came back")

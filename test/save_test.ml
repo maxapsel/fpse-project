@@ -21,7 +21,7 @@ let game ?(difficulty = Medium) () =
   let setup = ok (Setup.set_team setup ~side:Player (team 25)) in
   let setup = ok (Setup.set_team setup ~side:Opponent (team 9)) in
   let game = ok (Game.start catalog setup ~seed:(Seed 1)) in
-  ok (Game.submit game ~player_action:(Use_move MoveSlot1))
+  ok (Game.submit game ~player_action:(Use_move (move_slot 1)))
 
 let json_of game = Yojson.Safe.to_string (Game.to_json game)
 

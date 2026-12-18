@@ -17,11 +17,15 @@ module type S = sig
   val fold_left : ('b -> 'a -> 'b) -> 'b -> 'a t -> 'b
 end
 
-module Make () : S = struct
+module Make
+    (Size : sig
+      val size : int
+    end)
+    () : S = struct
   type slot = int
   type 'a t = 'a array
 
-  let size = 6
+  let size = Size.size
   let first = 0
   let all = List.init size Fun.id
   let of_int n = if n >= 1 && n <= size then Some (n - 1) else None
@@ -45,5 +49,23 @@ module Make () : S = struct
   let fold_left = Array.fold_left
 end
 
-module Roster = Make ()
-module Bag = Make ()
+module Roster =
+  Make
+    (struct
+      let size = 6
+    end)
+    ()
+
+module Bag =
+  Make
+    (struct
+      let size = 6
+    end)
+    ()
+
+module Moves =
+  Make
+    (struct
+      let size = 4
+    end)
+    ()

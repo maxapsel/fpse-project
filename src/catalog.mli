@@ -23,7 +23,7 @@ type csv_error =
   | Invalid_header of { path : csv_path; column : string }
   | Invalid_row of { at : csv_location; reason : string }
   | Missing_species of Types.species_id
-  | Missing_move_slot of { species : Types.species_id; slot : Types.move_slot }
+  | Missing_move_slot of { species : Types.species_id; slot : Types.Moves.slot }
       (** Errors that can occur when loading CSV files. *)
 
 type damage_class =
@@ -83,7 +83,7 @@ type species = {
   species_name : string;
   typing : Types.elemental_typing;
   stats : Types.stats;
-  moves : Types.move_id Types.move_slots;
+  moves : Types.move_id Types.Moves.t;
 }
 (** A species in the game. *)
 

@@ -81,8 +81,7 @@ let out_of_pp battle side =
   Battle.update_active battle side (fun pokemon ->
       List.fold_left
         (fun pokemon slot -> Battle.with_pp pokemon slot (PP 0))
-        pokemon
-        [ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ])
+        pokemon Moves.all)
 
 let test_struggle_is_the_only_move _ =
   let actions =
@@ -121,7 +120,7 @@ let test_typeless_damage _ =
 
 let test_fainted_user_skips _ =
   let battle = set_hp 0 (battle 25 9) Player in
-  match Battle.execute battle Player (Use_move MoveSlot1) with
+  match Battle.execute battle Player (Use_move (move_slot 1)) with
   | [
    { outcome = _, [ Action_skipped { pokemon; reason = User_fainted } ]; _ };
   ] ->
@@ -148,12 +147,12 @@ let test_order_keys _ =
       { bag_slot = Team.Bag.first; target = Pokemon_target Team.Roster.first }
   in
   assert_bool "switch before move"
-    (first (Switch_to (team_slot 2)) (Use_move MoveSlot1));
+    (first (Switch_to (team_slot 2)) (Use_move (move_slot 1)));
   assert_bool "switch before item" (first (Switch_to (team_slot 2)) potion);
-  assert_bool "item before move" (first potion (Use_move MoveSlot1));
+  assert_bool "item before move" (first potion (Use_move (move_slot 1)));
   assert_bool "Quick Attack before Thunderbolt"
-    (first (Use_move MoveSlot3) (Use_move MoveSlot1));
-  assert_equal (key (Use_move MoveSlot1)) (key Use_struggle)
+    (first (Use_move (move_slot 3)) (Use_move (move_slot 1)));
+  assert_equal (key (Use_move (move_slot 1))) (key Use_struggle)
 
 (* Move effects *)
 
@@ -257,13 +256,13 @@ let accuracy_catalog =
 
 let test_always_hits _ =
   let battle = battle ~catalog:(Lazy.force accuracy_catalog) 9 25 in
-  match Battle.use_move battle Player MoveSlot3 with
+  match Battle.use_move battle Player (move_slot 3) with
   | [ { outcome = _, Move_used _ :: _; probability = 1. } ] -> ()
   | _ -> assert_failure "Tackle should hit with certainty"
 
 let test_never_hits _ =
   let battle = battle ~catalog:(Lazy.force accuracy_catalog) 9 25 in
-  match Battle.use_move battle Player MoveSlot4 with
+  match Battle.use_move battle Player (move_slot 4) with
   | [ { outcome = _, [ Move_missed _ ]; probability = 1. } ] -> ()
   | _ -> assert_failure "Strength should miss with certainty"
 
@@ -291,13 +290,14 @@ let test_illegal_player_action _ =
     ~printer:(string_of_option string_of_side)
     (Some Player)
     (rejected_side
-       (round (battle 25 9) (Switch_to Team.Roster.first) (Use_move MoveSlot1)))
+       (round (battle 25 9) (Switch_to Team.Roster.first)
+          (Use_move (move_slot 1))))
 
 let test_illegal_opponent_action _ =
   assert_equal
     ~printer:(string_of_option string_of_side)
     (Some Opponent)
-    (rejected_side (round (battle 25 9) (Use_move MoveSlot1) Use_struggle))
+    (rejected_side (round (battle 25 9) (Use_move (move_slot 1)) Use_struggle))
 
 (* The battle after [side]'s active Pokémon faints, waiting for replacements. *)
 let after_faint sides =
@@ -306,7 +306,9 @@ let after_faint sides =
 
 let test_round_in_wrong_phase _ =
   match
-    round (after_faint [ Player ]) (Use_move MoveSlot1) (Use_move MoveSlot1)
+    round (after_faint [ Player ])
+      (Use_move (move_slot 1))
+      (Use_move (move_slot 1))
   with
   | Error (Wrong_phase { actual_phase }) ->
       assert_equal ~printer:string_of_phase (Replacing Player_replacement)

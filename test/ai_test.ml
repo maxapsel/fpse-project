@@ -40,8 +40,7 @@ let drain_pp battle side =
   Battle.update_active battle side (fun pokemon ->
       List.fold_left
         (fun pokemon slot -> Battle.with_pp pokemon slot (PP 0))
-        pokemon
-        [ MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ])
+        pokemon Moves.all)
 
 (* Only the active Pokémon on [side] is left; the rest have fainted. *)
 let last_pokemon battle side =
@@ -177,7 +176,8 @@ let no_action_tests =
    first move that knocks it out) beats switching or the status move. *)
 let test_medium_finishing_blow _ =
   let battle = set_hp 1 (battle 9 25) Player in
-  assert_equal ~printer:string_of_choice (Chosen_action (Use_move MoveSlot1))
+  assert_equal ~printer:string_of_choice
+    (Chosen_action (Use_move (move_slot 1)))
     (choose Medium battle).choice
 
 (* Medium is not a fixed rule: against a full-HP Blastoise it may switch, but
@@ -219,7 +219,8 @@ let test_medium_replacement _ =
    with 1 HP before it can act. *)
 let test_hard_finishing_blow _ =
   let battle = set_hp 1 (battle 9 25) Player in
-  assert_equal ~printer:string_of_choice (Chosen_action (Use_move MoveSlot1))
+  assert_equal ~printer:string_of_choice
+    (Chosen_action (Use_move (move_slot 1)))
     (choose Hard battle).choice
 
 let test_hard_legal _ =
@@ -259,7 +260,8 @@ let test_hard_sleep_over_potion _ =
   | choice ->
       assert_failure
         ("expected Medium to use an item, got " ^ string_of_choice choice));
-  assert_equal ~printer:string_of_choice (Chosen_action (Use_move MoveSlot1))
+  assert_equal ~printer:string_of_choice
+    (Chosen_action (Use_move (move_slot 1)))
     (choose Hard battle).choice
 
 (* The AI's Psyduck (water) faces a Pikachu. Medium judges one round and
@@ -297,7 +299,8 @@ let test_hard_endgame _ =
   let battle = last_pokemon (battle 9 25) Player in
   let battle = last_pokemon battle Opponent in
   let battle = set_hp 1 (empty_bag battle Player) Player in
-  assert_equal ~printer:string_of_choice (Chosen_action (Use_move MoveSlot1))
+  assert_equal ~printer:string_of_choice
+    (Chosen_action (Use_move (move_slot 1)))
     (choose Hard battle).choice
 
 (* Both active Pokémon have 1 HP and are poisoned, so in Hard's search either

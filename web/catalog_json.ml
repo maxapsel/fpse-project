@@ -89,7 +89,6 @@ let species_json ~has_art catalog s =
   } =
     s.stats
   in
-  let { move1; move2; move3; move4 } = s.moves in
   `Assoc
     [
       ("id", `Int id);
@@ -126,7 +125,7 @@ let species_json ~has_art catalog s =
             ("spDefense", `Int spd);
             ("speed", `Int speed);
           ] );
-      ("moves", list (move_json catalog) [ move1; move2; move3; move4 ]);
+      ("moves", list (move_json catalog) (Moves.to_list s.moves));
     ]
 
 let item_json ~has_item_art item =

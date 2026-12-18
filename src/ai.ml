@@ -93,8 +93,8 @@ type move_threat =
       (** Damage against each member of the other team, by roster slot. *)
 
 type threat_table = {
-  ai_moves : move_threat Types.move_slots Team.Roster.t;
-  player_moves : move_threat Types.move_slots Team.Roster.t;
+  ai_moves : move_threat Types.Moves.t Team.Roster.t;
+  player_moves : move_threat Types.Moves.t Team.Roster.t;
 }
 
 let move_threats battle ~(attackers : Battle.team_view)
@@ -122,12 +122,7 @@ let move_threats battle ~(attackers : Battle.team_view)
             in
             Damage_threat { accuracy; damage }
       in
-      {
-        Types.move1 = threat MoveSlot1;
-        move2 = threat MoveSlot2;
-        move3 = threat MoveSlot3;
-        move4 = threat MoveSlot4;
-      })
+      Types.Moves.init threat)
     attackers.members
 
 let threat_table battle =
@@ -153,7 +148,7 @@ let active_threat table battle ~(side : Types.side) slot =
   in
   let defender = Battle.active defending in
   match
-    Types.move_at (Team.Roster.get moves ~slot:attacking.active_pokemon) ~slot
+    Types.Moves.get (Team.Roster.get moves ~slot:attacking.active_pokemon) ~slot
   with
   | Status_threat { accuracy } -> (
       match defender.condition with
@@ -171,12 +166,11 @@ let best_threat table battle ~side =
   List.fold_left
     (fun best slot ->
       let { Battle.remaining_pp = PP pp; _ } =
-        Types.move_at attacker.moves ~slot
+        Types.Moves.get attacker.moves ~slot
       in
       if pp > 0 then Float.max best (active_threat table battle ~side slot)
       else best)
-    0.
-    [ Types.MoveSlot1; MoveSlot2; MoveSlot3; MoveSlot4 ]
+    0. Types.Moves.all
 
 module type THREATS = sig
   val table : threat_table

@@ -3,14 +3,18 @@ open Pokelab
 open Types
 open Fixtures
 
-let check_slots (module S : Team_slots.S) _ =
-  let numbers = [ 1; 2; 3; 4; 5; 6 ] in
+(* The same checks for every slot collection, whatever its size: slots are
+   numbered 1 to size, out-of-range numbers and wrong-length lists are refused,
+   and setting one slot changes only that slot and leaves the original alone. *)
+let check_slots ~size (module S : Team_slots.S) _ =
+  let numbers = List.init size (fun i -> i + 1) in
+  assert_equal ~printer:string_of_int size S.size;
   assert_equal 1 (S.to_int S.first);
   assert_equal numbers (List.map S.to_int S.all);
   assert_equal None (S.of_int 0);
-  assert_equal None (S.of_int 7);
-  assert_equal None (S.of_list [ 1; 2; 3; 4; 5 ]);
-  assert_equal None (S.of_list (7 :: numbers));
+  assert_equal None (S.of_int (size + 1));
+  assert_equal None (S.of_list (List.tl numbers));
+  assert_equal None (S.of_list (0 :: numbers));
   let original = Option.get (S.of_list numbers) in
   List.iter
     (fun slot ->
@@ -171,8 +175,10 @@ let () =
   run_test_tt_main
     ("team slots"
     >::: [
-           "roster bounds and updates" >:: check_slots (module Team.Roster);
-           "bag bounds and updates" >:: check_slots (module Team.Bag);
+           "roster bounds and updates"
+           >:: check_slots ~size:6 (module Team.Roster);
+           "bag bounds and updates" >:: check_slots ~size:6 (module Team.Bag);
+           "move bounds and updates" >:: check_slots ~size:4 (module Moves);
            "trainer CSV and team JSON order" >:: test_trainer_json;
            "trainer error columns" >:: test_bad_trainer_columns;
            "independent item branches" >:: test_bag_branches;

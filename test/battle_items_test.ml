@@ -64,7 +64,7 @@ let reserve_move_item bag_slot =
     {
       bag_slot;
       target =
-        Move_target { pokemon_slot = reserve_slot; move_slot = MoveSlot1 };
+        Move_target { pokemon_slot = reserve_slot; move_slot = move_slot 1 };
     }
 
 let switch_reply = Switch_to reserve_slot
@@ -142,7 +142,7 @@ let test_hp_items () =
   let { events; _ } =
     resolve near_fainting
       (pokemon_item Team.Bag.first Team.Roster.first)
-      (Use_move MoveSlot3)
+      (Use_move (move_slot 3))
   in
   let actions =
     List.filter
@@ -216,13 +216,18 @@ let test_revive () =
   check "A positive revival fraction must restore at least one HP"
     ((member recovered Player reserve_slot).current_hp = HP 1)
 
+let pp_of (pokemon : Battle.combatant) n =
+  (Moves.get pokemon.moves ~slot:(move_slot n)).remaining_pp
+
 let test_ether () =
   let initial = battle () in
   rejects initial (reserve_move_item (bag_slot 4));
   let depleted =
     update_reserve initial (fun pokemon ->
-        let move1 = { pokemon.moves.move1 with remaining_pp = PP 13 } in
-        { pokemon with current_hp = HP 0; moves = { pokemon.moves with move1 } })
+        {
+          (Battle.with_pp pokemon (move_slot 1) (PP 13)) with
+          current_hp = HP 0;
+        })
   in
   rejects depleted (pokemon_item (bag_slot 4) reserve_slot);
   let restored =
@@ -231,15 +236,17 @@ let test_ether () =
   in
   let reserve = member restored Player reserve_slot in
   check "Ether should restore PP to the selected move on a fainted Pokémon"
-    (reserve.moves.move1.remaining_pp = PP 23
-    && reserve.moves.move2 = (member depleted Player reserve_slot).moves.move2
+    (pp_of reserve 1 = PP 23
+    && Moves.get reserve.moves ~slot:(move_slot 2)
+       = Moves.get (member depleted Player reserve_slot).moves
+           ~slot:(move_slot 2)
     && reserve.current_hp = HP 0);
   let repeated =
     (resolve restored (reserve_move_item (bag_slot 5)) other_switch_reply)
       .resulting_battle
   in
   check "Ether should cap restoration at the selected move's maximum PP"
-    ((member repeated Player reserve_slot).moves.move1.remaining_pp = PP 25)
+    (pp_of (member repeated Player reserve_slot) 1 = PP 25)
 
 let test_cures () =
   let cures =

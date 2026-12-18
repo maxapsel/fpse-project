@@ -82,7 +82,7 @@ let describe_action catalog battle team = function
   | Battle.Use_move slot ->
       let pokemon = Battle.active team in
       let move = Battle.catalog_move battle pokemon slot in
-      let (PP pp) = (Types.move_at pokemon.moves ~slot).remaining_pp in
+      let (PP pp) = (Types.Moves.get pokemon.moves ~slot).remaining_pp in
       Printf.sprintf "%s (%d PP)" move.move_name pp
   | Battle.Switch_to slot ->
       "Switch to "

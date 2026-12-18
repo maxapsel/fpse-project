@@ -13,7 +13,7 @@ type combatant = {
   current_hp : Types.hp;
   maximum_hp : Types.hp;
   condition : condition;
-  moves : move_state Types.move_slots;
+  moves : move_state Types.Moves.t;
 }
 (** A combatant in the battle, representing a single Pokémon. *)
 
@@ -61,11 +61,11 @@ type item_target =
   | Pokemon_target of Team.Roster.slot
   | Move_target of {
       pokemon_slot : Team.Roster.slot;
-      move_slot : Types.move_slot;
+      move_slot : Types.Moves.slot;
     }  (** The target of an item use. *)
 
 type action =
-  | Use_move of Types.move_slot
+  | Use_move of Types.Moves.slot
   | Switch_to of Team.Roster.slot
   | Use_item of { bag_slot : Team.Bag.slot; target : item_target }
   | Use_struggle  (** The possible actions a player can take in the battle. *)
@@ -148,10 +148,10 @@ val fainted : combatant -> bool
 val bench : team_view -> Team.Roster.slot list
 (** Return the list of bench slots for the given team view, in stable order. *)
 
-val catalog_move : t -> combatant -> Types.move_slot -> Catalog.move
+val catalog_move : t -> combatant -> Types.Moves.slot -> Catalog.move
 (** Look up the catalog move for the given combatant and move slot. *)
 
-val with_pp : combatant -> Types.move_slot -> Types.pp -> combatant
+val with_pp : combatant -> Types.Moves.slot -> Types.pp -> combatant
 (** Set the remaining PP in the given move slot. *)
 
 val ailment_of_condition : condition -> Types.ailment option
@@ -211,7 +211,7 @@ val order_key : t -> Types.side -> action -> order_key
 (** Return the key used to order actions by category, move priority, and exact
     effective speed. *)
 
-val spend_pp : combatant -> Types.move_slot -> combatant
+val spend_pp : combatant -> Types.Moves.slot -> combatant
 (** Return new combatant with the PP of the given move slot decremented by 1. *)
 
 val damage :
@@ -275,7 +275,7 @@ val attempt_move :
 val use_move :
   t ->
   Types.side ->
-  Types.move_slot ->
+  Types.Moves.slot ->
   (t * event list) Types.weighted_outcome list
 (** Execute a catalog move with remaining PP after condition checks. *)
 

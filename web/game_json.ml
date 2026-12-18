@@ -68,12 +68,6 @@ let decode catalog data =
 let encode (name, game) =
   `Assoc (("opponentName", `String name) :: to_assoc (Game.to_json game))
 
-let move_index = function
-  | MoveSlot1 -> 1
-  | MoveSlot2 -> 2
-  | MoveSlot3 -> 3
-  | MoveSlot4 -> 4
-
 (* Game.t keeps Battle.t private. Recover it through the public codec, so
    the engine itself supplies and validates all commands, including targets. *)
 let commands catalog data =
@@ -86,7 +80,7 @@ let commands catalog data =
   let action (a : Battle.action) =
     let fields =
       match a with
-      | Use_move move -> slot "move" (move_index move)
+      | Use_move move -> slot "move" (Moves.to_int move)
       | Switch_to s -> slot "switch" (roster s)
       | Use_struggle -> [ ("type", `String "struggle") ]
       | Use_item { bag_slot; target } ->
@@ -96,7 +90,7 @@ let commands catalog data =
             | Move_target { pokemon_slot; move_slot } ->
                 [
                   ("target", `Int (roster pokemon_slot));
-                  ("move", `Int (move_index move_slot));
+                  ("move", `Int (Moves.to_int move_slot));
                 ]
           in
           slot "item" (Team.Bag.to_int bag_slot) @ target
