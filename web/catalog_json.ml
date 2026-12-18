@@ -3,7 +3,7 @@ open Types
 open Catalog
 
 (* Only expose the choices supported by Ai.choose. *)
-let difficulties = [ ("easy", Easy); ("medium", Medium) ]
+let difficulties = [ ("easy", Easy); ("medium", Medium); ("hard", Hard) ]
 let list f entries = `List (List.map f entries)
 
 let element = function

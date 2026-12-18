@@ -226,7 +226,13 @@ test("Pokélab web setup, legal actions and save continuity", async t => {
   const manual = { roster: [143, 6, 9, 25, 54, 94], bag: Array(6).fill("potion") };
   const pool = species.map(p => p.id).filter(id => id !== 59);
   await api("recommend", { against: blue, pool: pool.slice(0, 5) }, 400);
-  await api("start", { player: manual, opponent: blue, difficulty: "hard" }, 400);
+  assert.deepEqual(catalog.difficulties, ["easy", "medium", "hard"]);
+  await api("start", { player: manual, opponent: blue, difficulty: "expert" }, 400);
+  const hard = await api("start", { player: manual, opponent: blue, difficulty: "hard" });
+  assert.equal(hard.difficulty, "hard");
+  const firstMove = hard.actions.find(action => action.type === "move");
+  const afterHard = await api("action", { game: hard, action: firstMove });
+  assert.equal(afterHard.battle.round, hard.battle.round + 1);
   for (const against of [manual, blue]) {
     const lab = createLab(against === manual ? "player" : "opponent");
     assert.doesNotMatch(labView(lab, "medium"), /data-mode="optimize"/);

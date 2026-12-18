@@ -31,8 +31,8 @@ type 'action decision = {
 (** [value] is the chosen action's expected value. [completed_depth] is the
     deepest depth limit searched to completion; when every branch ends before
     it, deeper searches would agree, so it is reported as [max_depth].
-    [expanded_nodes] counts the states visited by every search, including the
-    root and leaves and excluding chance nodes. *)
+    [expanded_nodes] counts the states visited by every search that finished,
+    including the root and leaves and excluding chance nodes. *)
 
 module type MODEL = sig
   type state
