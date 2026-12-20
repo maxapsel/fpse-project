@@ -312,7 +312,7 @@ let spend_pp pokemon slot =
   let (Types.PP pp) = (Types.Moves.get pokemon.moves ~slot).remaining_pp in
   with_pp pokemon slot (Types.PP (pp - 1))
 
-let damage (attacker : Catalog.species) (defender : Catalog.species)
+let damage ~(attacker : Catalog.species) ~(defender : Catalog.species)
     ~damage_class ~power ~element =
   let attack, defense =
     match damage_class with
@@ -364,8 +364,8 @@ let hit battle side ~damage_class ~power ~element =
   let defender = active (team_for battle target_side) in
   let amount =
     damage
-      (species_of battle attacker)
-      (species_of battle defender)
+      ~attacker:(species_of battle attacker)
+      ~defender:(species_of battle defender)
       ~damage_class ~power ~element
   in
   let amount =

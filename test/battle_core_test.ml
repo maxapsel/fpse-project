@@ -110,8 +110,8 @@ let test_struggle_hits _ =
 (* Struggle has no type, so it hits a Ghost that a Normal move cannot. *)
 let test_typeless_damage _ =
   let damage element =
-    Battle.damage (species 143) (species 94) ~damage_class:Physical ~power:50
-      ~element
+    Battle.damage ~attacker:(species 143) ~defender:(species 94)
+      ~damage_class:Physical ~power:50 ~element
   in
   assert_bool "typeless damage hits a Ghost" (damage None > 0.);
   assert_equal ~printer:string_of_float 0. (damage (Some Normal))

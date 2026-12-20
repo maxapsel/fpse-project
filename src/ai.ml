@@ -115,8 +115,8 @@ let move_threats battle ~(attackers : Battle.team_view)
               Team.Roster.map
                 (fun defender ->
                   Battle.damage
-                    (Battle.species_of battle attacker)
-                    (Battle.species_of battle defender)
+                    ~attacker:(Battle.species_of battle attacker)
+                    ~defender:(Battle.species_of battle defender)
                     ~damage_class ~power ~element:(Some move.element))
                 defenders.members
             in

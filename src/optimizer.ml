@@ -83,7 +83,7 @@ let hit (attacker, moves) (defender, _) =
     | Status_move -> 0.
     | Damaging { damage_class; power = MovePower power } ->
         let amount =
-          Battle.damage attacker defender ~damage_class ~power
+          Battle.damage ~attacker ~defender ~damage_class ~power
             ~element:(Some m.element)
         in
         let accuracy =

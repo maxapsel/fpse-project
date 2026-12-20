@@ -155,8 +155,8 @@ val species_of : t -> combatant -> Catalog.species
 (** Look up the catalog species for the given combatant. *)
 
 val damage :
-  Catalog.species ->
-  Catalog.species ->
+  attacker:Catalog.species ->
+  defender:Catalog.species ->
   damage_class:Catalog.damage_class ->
   power:int ->
   element:Types.element option ->
