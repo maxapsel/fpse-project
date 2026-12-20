@@ -212,7 +212,6 @@ let assess catalog ~candidate ~against =
   let assess, _, _ = prepare catalog ~against roster in
   assess roster (Team.selection candidate).bag
 
-let take n xs = List.of_seq (Seq.take n (List.to_seq xs))
 let recommendation_count = 3
 
 (* Each recommended team after the first must differ from every team above it
@@ -236,7 +235,7 @@ let distinct_teams ranked =
       [] ranked
   in
   let rest = List.filter (fun roster -> not (List.mem roster picked)) ranked in
-  take recommendation_count (picked @ rest)
+  List.take recommendation_count (picked @ rest)
 
 (* Slot 01 starts the battle, so the member with the best matchup against the
    opponent's lead (the share of its HP it can remove plus the share of its own
@@ -297,7 +296,7 @@ let recommend catalog ~against ~pool ~beam_width:(BeamWidth width as beam_width)
               |> List.map fst
             in
             if n + 1 = Team.Roster.size then distinct_teams ranked
-            else search (n + 1) (take width ranked)
+            else search (n + 1) (List.take width ranked)
           in
           let result ids =
             let roster =

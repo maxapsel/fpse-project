@@ -14,7 +14,7 @@ We use the same battle rules to answer two questions. **Which six should I bring
 
 ### Would you keep the ninth-best trio?
 
-There are **14,888,600,755** ways to pick six distinct species from 151. Against Blue, our [optimizer](src/optimizer.ml#L260-L309) adds one member at a time, merges duplicate rosters and keeps the **20 highest-scoring partial teams** at each size. Follow the blue line.
+There are **14,888,600,755** ways to pick six distinct species from 151. Against Blue, our [optimizer](src/optimizer.ml#L259-L308) adds one member at a time, merges duplicate rosters and keeps the **20 highest-scoring partial teams** at each size. Follow the blue line.
 
 ![A real run against Blue. One path to the top team ranks 1st, 4th, 9th, 5th, 2nd and 1st as it grows. The final recommendations rank 1st, 7th and 10th.](docs/beam-search.png)
 
