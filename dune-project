@@ -30,15 +30,9 @@
    (>= 1.0.0~alpha8))
   lwt
   (ounit2
-   (and
-    (>= 2.2.7)
-    :with-test))
+   (>= 2.2.7))
   (qcheck-core
-   (and
-    (>= 0.91)
-    :with-test))
+   (>= 0.91))
   (qcheck-ounit
-   (and
-    (>= 0.91)
-    :with-test))
-  (bisect_ppx_ng :with-test)))
+   (>= 0.91))
+  bisect_ppx_ng))

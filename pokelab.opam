@@ -15,10 +15,10 @@ depends: [
   "yojson" {>= "3.0.0"}
   "dream" {>= "1.0.0~alpha8"}
   "lwt"
-  "ounit2" {>= "2.2.7" & with-test}
-  "qcheck-core" {>= "0.91" & with-test}
-  "qcheck-ounit" {>= "0.91" & with-test}
-  "bisect_ppx_ng" {with-test}
+  "ounit2" {>= "2.2.7"}
+  "qcheck-core" {>= "0.91"}
+  "qcheck-ounit" {>= "0.91"}
+  "bisect_ppx_ng"
   "odoc" {with-doc}
 ]
 build: [

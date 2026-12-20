@@ -42,7 +42,7 @@ Requirements: OCaml 5.5 and opam. Install the OCaml dependencies (including the
 test libraries) from the repository root:
 
 ```sh
-opam install . --deps-only --with-test --working-dir
+opam install . --deps-only --working-dir
 ```
 
 The dependencies are listed in [pokelab.opam](./pokelab.opam): `dune`,
