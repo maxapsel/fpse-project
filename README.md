@@ -334,9 +334,8 @@ includes PokéAPI icons and a custom Wake Tonic.
 
 ## AI usage
 
-Max and Kadin were the primary contributors to Pokélab. We led the design and
-wrote and integrated most of the project, reviewing and testing the work
-throughout. Claude Code helped us write and refine tests, including the QCheck
+We led the design of Pokélab and wrote and integrated most of the project, reviewing and 
+testing our work throughout. Claude Code helped us write and refine tests, including the QCheck
 properties, and work on parts of the search's iterative deepening and node
 budget, Hard AI, optimizer, terminal demo, packaging and later refactors. Codex
 helped us build parts of the catalog generator, browser features and artwork
