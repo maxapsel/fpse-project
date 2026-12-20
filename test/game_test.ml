@@ -270,6 +270,62 @@ let rejection_tests =
         set "history" (`List without_last) json);
   ]
 
+(* The presentation's demo on the full catalog: Hard, Blue chosen first, the
+   optimizer's best team, then Surf. Blue switches to Gengar, which survives
+   with 29 HP, and a saved and reloaded copy plays the next round the same. *)
+let full_dir =
+  if Sys.file_exists "../data/full/species.csv" then "../data/full"
+  else "data/full"
+
+let string_of_species (SpeciesID id) = string_of_int id
+
+let test_demo_against_blue _ =
+  let catalog =
+    get_ok "Could not load the full catalog"
+      (Catalog.load_csv (files_in full_dir))
+  in
+  let setup = Setup.create ~difficulty:Hard ~first_side:Opponent in
+  let setup =
+    ok (Setup.choose_trainer catalog setup (TrainerID "kanto-blue"))
+  in
+  let best =
+    match
+      ok
+        (Setup.recommend catalog setup ~pool:All_species
+           ~beam_width:(BeamWidth 20))
+    with
+    | best :: _ -> best
+    | [] -> assert_failure "expected a recommendation"
+  in
+  assert_bool "the best team scores 122.79"
+    (close ~epsilon:0.005 122.79 best.assessment.total);
+  let omastar = SpeciesID 139 in
+  assert_equal ~printer:string_of_species omastar
+    (Team.member best.team ~slot:Team.Roster.first);
+  let setup = ok (Setup.set_team setup ~side:Player best.team) in
+  let game = ok (Game.start catalog setup ~seed:(Seed 1)) in
+  let moves = (Option.get (Catalog.species catalog omastar)).moves in
+  let surf =
+    Battle.Use_move
+      (List.find (fun slot -> Moves.get moves ~slot = MoveID "surf") Moves.all)
+  in
+  let game = ok (Game.submit game ~player_action:surf) in
+  let blue = Battle.active (battle_view game).opponent_team in
+  assert_equal ~printer:string_of_species (SpeciesID 94) blue.species_id;
+  assert_equal ~printer:string_of_int 29 (hp_of blue);
+  let directory = Save.SaveDirectory (Filename.temp_dir "pokelab-demo" "") in
+  ignore
+    (ok
+       (Lwt_main.run (Save.write_latest ~directory ~opponent_name:"Blue" game)));
+  let loaded =
+    match ok (Lwt_main.run (Save.read_latest catalog ~directory)) with
+    | Some session -> session.game
+    | None -> assert_failure "expected the saved game"
+  in
+  let next game = Game.to_json (ok (Game.submit game ~player_action:surf)) in
+  assert_equal ~cmp:Yojson.Safe.equal ~printer:Yojson.Safe.to_string (next game)
+    (next loaded)
+
 let tests =
   "game"
   >::: [
@@ -282,6 +338,7 @@ let tests =
          "opponent replaces itself" >:: test_opponent_replaces_itself;
          "finished round trip" >:: test_finished_round_trip;
          "replacing round trip" >:: test_replacing_round_trip;
+         "demo against Blue" >:: test_demo_against_blue;
        ]
        @ round_trip_tests @ rejection_tests
 

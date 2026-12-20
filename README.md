@@ -210,7 +210,7 @@ opponent's lead.
 ## Tests
 
 ```sh
-dune test                    # 302 OUnit2 and QCheck tests in 15 suites
+dune test                    # 303 OUnit2 and QCheck tests in 15 suites
 dune build web/main.exe
 node --test web/test.mjs     # 6 web integration tests (starts its own servers)
 ```
@@ -226,7 +226,7 @@ node --test web/test.mjs     # 6 web integration tests (starts its own servers)
 | `ai_test` | 29 | The evaluation and each difficulty's choices |
 | `fraction_test` | 32 | Construction, arithmetic and lowest terms |
 | `optimizer_test` | 12 | Distinct alternatives, small and exact pools, the lead |
-| `setup_test`, `game_test` | 13 + 24 | Team-building steps; full games, history and legal choices |
+| `setup_test`, `game_test` | 13 + 25 | Team-building steps; full games, history and legal choices; the demo against Blue on the full catalog |
 | `save_test` | 18 | Round trips, broken saves and disk errors |
 | `properties_test` | 5 | QCheck properties, below |
 
@@ -261,14 +261,14 @@ the coverage data.
 | `src/types.ml` | 100% |
 | `src/team.ml` | 97.8% |
 | `src/save.ml` | 97.6% |
-| `src/optimizer.ml` | 96.2% |
+| `src/optimizer.ml` | 96.6% |
 | `src/ai.ml` | 95.8% |
+| `src/battle.ml` | 95.3% |
 | `src/game.ml` | 95.2% |
-| `src/battle.ml` | 95.1% |
 | `src/team_slots.ml` | 94.7% |
 | `src/rng.ml` | 93.3% |
-| `src/catalog.ml` | 86.8% |
-| **Total** | **94.6%** |
+| `src/catalog.ml` | 90.8% |
+| **Total** | **95.3%** |
 
 The web server (`web/*.ml`) is an executable, so the Node tests cover it
 instead of bisect.

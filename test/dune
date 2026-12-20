@@ -28,7 +28,8 @@
   (dir _bisect))
  (alias runtest)
  (deps
-  (source_tree ../data/starter))
+  (source_tree ../data/starter)
+  (source_tree ../data/full))
  (action
   (setenv
    BISECT_FILE

@@ -231,7 +231,7 @@ dune test --force
 node --test web/test.mjs
 ```
 
-![302 OCaml tests in 15 suites, 6 web integration tests and 94.6% coverage across 13 OCaml library modules. Search, Fraction, Setup and Types reached 100%.](docs/coverage.svg)
+![303 OCaml tests in 15 suites, 6 web integration tests and 95.3% coverage across 13 OCaml library modules. Search, Fraction, Setup and Types reached 100%.](docs/coverage.svg)
 
 **Does a loaded game play out the same way?** In [40 generated cases](test/properties_test.ml#L228-L254) on Easy and Medium, we serialize a game, reload it and play the same next five steps from both copies. QCheck compares the results, including their histories and random states.
 
@@ -244,7 +244,7 @@ bisect-ppx-report summary --per-file --coverage-path _build/default/test/_bisect
 bisect-ppx-report html --coverage-path _build/default/test/_bisect
 ```
 
-Open `_coverage/index.html`. Bisect recorded **1,642 of 1,735** instrumentation points across the OCaml libraries. The six Node tests cover the web app separately.
+Open `_coverage/index.html`. Bisect recorded **1,649 of 1,730** instrumentation points across the OCaml libraries. The six Node tests cover the web app separately.
 
 </details>
 
@@ -275,7 +275,7 @@ Open `_coverage/index.html`. Bisect recorded **1,642 of 1,735** instrumentation 
 | `ai_test` | 29 | The evaluation and each difficulty's choices |
 | `fraction_test` | 32 | Construction, arithmetic and lowest terms |
 | `optimizer_test` | 12 | Distinct alternatives, small and exact pools, the lead |
-| `setup_test`, `game_test` | 13 + 24 | Team-building steps, full games, history and legal choices |
+| `setup_test`, `game_test` | 13 + 25 | Team-building steps, full games, history and legal choices, the demo against Blue on the full catalog |
 | `save_test` | 18 | Round trips, broken saves and disk errors |
 | `properties_test` | 5 | The QCheck properties above |
 
