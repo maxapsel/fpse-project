@@ -22,7 +22,8 @@ type error =
       (** A list of possible errors that can occur when creating a team. *)
 
 val create : Catalog.t -> selection -> (t, error) result
-(** Create a new team from a selection. *)
+(** Check a selection against the catalog: every species and item must exist,
+    and the six species must be different. *)
 
 val of_trainer : Catalog.t -> Types.trainer_id -> (t, error) result
 (** Create a new team from a trainer. *)

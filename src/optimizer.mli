@@ -24,7 +24,7 @@ type assessment = { total : float; contributions : contribution list }
     higher total is a better team. *)
 
 type recommendation = { team : Team.t; assessment : assessment }
-(** A recommended team based on the assessment. *)
+(** A recommended team and its score. *)
 
 type error =
   | Invalid_beam_width of beam_width
@@ -41,4 +41,7 @@ val recommend :
   pool:candidate_pool ->
   beam_width:beam_width ->
   (recommendation list, error) result
-(** Recommend a team based on the assessment. *)
+(** Up to three teams of six distinct species from [pool], best first, each with
+    an item bag and its score breakdown. Alternatives differ by at least two
+    members when the pool allows. Errors on a nonpositive beam width, an unknown
+    species or fewer than six candidates. *)

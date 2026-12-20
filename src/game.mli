@@ -36,13 +36,17 @@ val legal_replacements : t -> Team.Roster.slot list
     owes none. *)
 
 val submit : t -> player_action:Battle.action -> (t, action_error) result
-(** Submit a player action to the game. *)
+(** Play one round. The AI chooses without seeing [player_action], then one
+    outcome is drawn, and any opponent replacement is made automatically. Errors
+    on an illegal action or when a replacement is owed instead. *)
 
 val replace : t -> replacement_slot:Team.Roster.slot -> (t, action_error) result
-(** Replace a team slot in the game. *)
+(** Send in the player's replacement for a fainted Pokémon. Errors if none is
+    owed or the slot isn't legal. *)
 
 val to_json : t -> Yojson.Safe.t
 (** Convert the game to a JSON object. *)
 
 val of_json : Catalog.t -> Yojson.Safe.t -> t option
-(** Convert a JSON object to a game. *)
+(** Read a game written by [to_json], or [None] if the JSON is malformed,
+    inconsistent or doesn't match the catalog. *)

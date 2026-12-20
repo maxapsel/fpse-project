@@ -27,7 +27,8 @@ val stage : t -> stage
 (** Get the current stage of the game setup. *)
 
 val set_team : t -> side:Types.side -> Team.t -> (t, error) result
-(** Set the team for a specific side. *)
+(** Set the team for the side whose turn it is. Errors with [Wrong_side] for the
+    other side and [Already_complete] once both are set. *)
 
 val choose_trainer : Catalog.t -> t -> Types.trainer_id -> (t, error) result
 (** Select a preset for the opponent when the opponent is the choosing side. *)
@@ -41,7 +42,8 @@ val recommend :
   pool:Optimizer.candidate_pool ->
   beam_width:Optimizer.beam_width ->
   (Optimizer.recommendation list, error) result
-(** Recommend a team for a specific side. *)
+(** Optimizer recommendations for the side choosing second, against the first
+    team. [Optimization_unavailable] at any other stage. *)
 
 val teams : t -> teams option
 (** Get the teams if both sides have been set. *)
