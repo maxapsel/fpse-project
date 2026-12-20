@@ -34,40 +34,14 @@ let set battle side ~hp ~condition =
   update_active battle side (fun pokemon ->
       { pokemon with current_hp = HP hp; condition })
 
+(* The starter data with species 54 as a Ground type. Its speed of 78 also tests
+   ordering against speed 78.75. *)
 let load_catalog () =
-  let starter =
-    if Sys.file_exists "../data/starter/moves.csv" then "../data/starter"
-    else "data/starter"
+  let species =
+    replace_once (starter "species") ~old:"54,Psyduck,water,,110,57,53,70,55,60"
+      ~by:"54,Ground fixture,ground,,110,57,53,70,55,78"
   in
-  let path name = Filename.concat starter name in
-  let csv name = Catalog.CsvPath (path name) in
-  let fixture = Filename.temp_file "pokelab-status-" ".csv" in
-  Fun.protect
-    ~finally:(fun () -> Sys.remove fixture)
-    (fun () ->
-      let rows =
-        In_channel.with_open_text (path "species.csv") In_channel.input_lines
-      in
-      (* A Ground target with speed 78 also tests ordering against speed 78.75. *)
-      let rows =
-        List.map
-          (fun row ->
-            if String.starts_with ~prefix:"54," row then
-              "54,Ground fixture,ground,,110,57,53,70,55,78"
-            else row)
-          rows
-      in
-      Out_channel.with_open_text fixture (fun channel ->
-          Out_channel.output_string channel (String.concat "\n" rows));
-      Catalog.load_csv
-        {
-          species_csv = CsvPath fixture;
-          moves_csv = csv "moves.csv";
-          species_moves_csv = csv "species_moves.csv";
-          items_csv = csv "items.csv";
-          trainers_csv = csv "trainers.csv";
-        }
-      |> get "could not load status test catalog")
+  catalog_with ~replacing:[ ("species", species) ]
 
 let battle catalog player_species opponent_species =
   let team first =

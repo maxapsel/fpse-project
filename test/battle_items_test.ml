@@ -7,25 +7,6 @@ open Fixtures
 
 let check = assert_bool
 
-let catalog =
-  let directory =
-    if Sys.file_exists "../data/starter/species.csv" then "../data/starter"
-    else "data/starter"
-  in
-  let csv name = Catalog.CsvPath (Filename.concat directory (name ^ ".csv")) in
-  let files : Catalog.csv_files =
-    {
-      species_csv = csv "species";
-      moves_csv = csv "moves";
-      species_moves_csv = csv "species_moves";
-      items_csv = csv "items";
-      trainers_csv = csv "trainers";
-    }
-  in
-  match Catalog.load_csv files with
-  | Ok catalog -> catalog
-  | Error _ -> failwith "Could not load the starter catalog"
-
 let team first second first_item =
   let roster = roster [ first; second; 9; 143; 54; 94 ] in
   let bag =
